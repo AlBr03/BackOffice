@@ -32,7 +32,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const supabase = createAdminClient()
   const { data: order, error: orderError } = await supabase
     .from('orders')
-    .select('id, order_number, has_print, logo_action')
+    .select('id, order_number, has_print')
     .eq('tracking_token', token)
     .single()
 
@@ -40,11 +40,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Bestelling niet gevonden.' }, { status: 404 })
   }
 
-  if (!order.has_print || order.logo_action !== 'klant_aanleveren') {
-    return NextResponse.json(
-      { error: "Voor deze bestelling hoeven geen logo's aangeleverd te worden." },
-      { status: 400 }
-    )
+  if (!order.has_print) {
+    return NextResponse.json({ error: 'Deze bestelling heeft geen bedrukking.' }, { status: 400 })
   }
 
   const formData = await request.formData()

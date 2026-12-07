@@ -78,6 +78,13 @@ test('invalid workflow fields, recipient roles, template placeholders and timing
 const reminder = load('lib/reminder-rules.ts')
 const candidate = { article_status: 'new', print_status: 'new', article_order_responsibility: 'order_manager', has_print: true, logo_action: 'bestellen', created_at: '2026-09-25T12:00:00Z' }
 const now = new Date('2026-10-02T12:00:00Z')
+test('seller-ordered articles skip the purchase reminder even with a fixed recipient', () => {
+  const settings = defaults()
+  settings.reminders.article_order.recipients = ['store_manager']
+  const order = { ...candidate, article_order_responsibility: 'ordered_by_seller' }
+  assert.deepEqual(reminder.reminderKinds(order, now, settings), ['logo_order'])
+})
+
 test('configured reminder windows and disable switches determine which reminders are due', () => {
   const settings = defaults()
   assert.deepEqual(reminder.reminderKinds(candidate, now, settings), ['article_order', 'logo_order'])

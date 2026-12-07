@@ -374,9 +374,8 @@ export default async function OrderTrackingPage({ params }: PageProps) {
               gap: 18,
             }}
           >
-            {customerShouldUploadLogo ? (
-              <PublicLogoUploadForm token={token} />
-            ) : (
+            <PublicLogoUploadForm token={token} />
+            {!customerShouldUploadLogo && (
               <div
                 style={{
                   display: 'grid',

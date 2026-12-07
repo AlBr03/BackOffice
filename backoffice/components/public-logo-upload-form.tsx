@@ -88,8 +88,12 @@ export function PublicLogoUploadForm({ token }: { token: string }) {
       onSubmit={onSubmit}
       style={{
         display: 'grid',
-        gap: 12,
-        padding: 18,
+        gap: 8,
+        width: '100%',
+        maxWidth: 420,
+        boxSizing: 'border-box',
+        alignSelf: 'start',
+        padding: 12,
         borderRadius: 18,
         background: 'var(--surface-alt)',
         border: '1px solid var(--border)',
@@ -100,12 +104,11 @@ export function PublicLogoUploadForm({ token }: { token: string }) {
           Logo toevoegen
         </div>
         <div style={{ color: 'var(--text-soft)', lineHeight: 1.5 }}>
-          Upload hier uw logo&apos;s als .ai of .eps bestand. De bestanden komen automatisch bij de
-          bestelling in de backoffice.
+          Selecteer een of meer .ai- of .eps-bestanden (max. 50 MB per bestand).
         </div>
       </div>
 
-      <input ref={fileInputRef} type="file" accept=".ai,.eps" multiple disabled={isUploading} />
+      <input aria-label="Logobestanden" style={{ minWidth: 0, maxWidth: '100%' }} ref={fileInputRef} type="file" accept=".ai,.eps" multiple disabled={isUploading} />
 
       <button type="submit" disabled={isUploading}>
         {isUploading ? 'Uploaden...' : "Logo's uploaden"}

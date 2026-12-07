@@ -4,7 +4,9 @@ const DAY = 86400000
 export function reminderKinds(order: Candidate, now: Date, settings: BusinessSettings): ReminderKey[] {
   const result: ReminderKey[] = [], article = order.article_status ?? 'new', print = order.print_status ?? 'new'
   const older = (value: string | null | undefined, days: number) => Boolean(value) && Number.isFinite(Date.parse(value!)) && Date.parse(value!) <= now.getTime() - days * DAY
-  if (settings.reminders.article_order.enabled && article === 'new' && order.article_order_responsibility !== 'not_needed' && !order.article_order_reminder_sent_at && older(order.created_at, settings.reminders.article_order.days)) result.push('article_order')
+  const responsibility = order.article_order_responsibility
+  const requiresOrdering = responsibility !== 'not_needed' && responsibility !== 'ordered_by_seller'
+  if (settings.reminders.article_order.enabled && article === 'new' && requiresOrdering && !order.article_order_reminder_sent_at && older(order.created_at, settings.reminders.article_order.days)) result.push('article_order')
   if (settings.reminders.logo_order.enabled && order.has_print && order.logo_action === 'bestellen' && print === 'new' && !order.logo_order_reminder_sent_at && older(order.created_at, settings.reminders.logo_order.days)) result.push('logo_order')
   if (settings.reminders.article_arrival.enabled && article === 'ordered' && !order.article_arrival_reminder_sent_at && older(order.article_ordered_at, settings.reminders.article_arrival.days)) result.push('article_arrival')
   const deliveryDate = Date.parse(order.expected_article_delivery_date ?? '')
