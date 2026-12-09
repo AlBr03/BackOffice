@@ -39,11 +39,11 @@ async function requireOfficeLikeUser() {
     }
   }
 
-  return { supabase, error: null as NextResponse<unknown> | null }
+  return { supabase, userId: user.id, error: null as NextResponse<unknown> | null }
 }
 
 export async function GET() {
-  const { supabase, error } = await requireOfficeLikeUser()
+  const { supabase, userId, error } = await requireOfficeLikeUser()
   const admin = createAdminClient()
   if (error) return error
 
@@ -77,6 +77,7 @@ export async function GET() {
   return NextResponse.json({
     accounts,
     stores: stores ?? [],
+    currentUserId: userId,
   })
 }
 

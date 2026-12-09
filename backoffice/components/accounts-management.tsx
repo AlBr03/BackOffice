@@ -4,6 +4,7 @@ import { ConfiguredSelect } from '@/components/dropdown-provider'
 
 import { useEffect, useState } from 'react'
 import { isStoreLikeRole } from '@/lib/roles'
+import { createClient } from '@/lib/supabase/client'
 
 type Account = {
   id: string
@@ -12,6 +13,7 @@ type Account = {
   full_name?: string | null
   role?: string | null
   store_id?: string | null
+  savedRole?: string | null
 }
 
 type Store = {
@@ -21,6 +23,7 @@ type Store = {
 
 export function AccountsManagement() {
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [stores, setStores] = useState<Store[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +44,7 @@ export function AccountsManagement() {
       const result = (await response.json()) as {
         accounts?: Account[]
         stores?: Store[]
+        currentUserId?: string
         error?: string
       }
 
@@ -49,7 +53,8 @@ export function AccountsManagement() {
         return
       }
 
-      setAccounts(result.accounts ?? [])
+      setAccounts((result.accounts ?? []).map((account) => ({ ...account, savedRole: account.role })))
+      setCurrentUserId(result.currentUserId ?? null)
       setStores(result.stores ?? [])
     }
 
@@ -91,7 +96,8 @@ export function AccountsManagement() {
       return
     }
 
-    setAccounts((current) => [result.account!, ...current])
+    const account = result.account
+    setAccounts((current) => [{ ...account, savedRole: account.role }, ...current])
     setMessage(`Account van ${result.account.email} is aangemaakt.`)
     setNewAccount({
       full_name: '',
@@ -128,6 +134,7 @@ export function AccountsManagement() {
       return
     }
 
+    updateAccount(account.id, { savedRole: account.role || 'pending' })
     setMessage(`Account van ${account.email} is bijgewerkt.`)
     setSavingId(null)
   }
@@ -152,6 +159,12 @@ export function AccountsManagement() {
     if (!response.ok) {
       setError(result?.error ?? 'Account kon niet worden verwijderd.')
       setDeletingId(null)
+      return
+    }
+
+    if (account.id === currentUserId) {
+      await createClient().auth.signOut({ scope: 'local' })
+      window.location.replace('/login')
       return
     }
 
@@ -255,6 +268,7 @@ export function AccountsManagement() {
 
                 <ConfiguredSelect dropdown="role"
                   value={account.role ?? ''}
+                  disabled={account.savedRole === 'admin' && account.id !== currentUserId}
                   onChange={(e) =>
                     updateAccount(account.id, {
                       role: e.target.value || 'pending',
@@ -289,7 +303,12 @@ export function AccountsManagement() {
                 <button
                   type="button"
                   onClick={() => deleteAccount(account)}
-                  disabled={deletingId === account.id || savingId === account.id}
+                  disabled={
+                    deletingId === account.id || savingId === account.id ||
+                    (account.savedRole === 'admin'
+                      ? account.id !== currentUserId
+                      : account.id === currentUserId)
+                  }
                   className="ui-subtle-button"
                   style={{ color: 'var(--error-text)', background: 'var(--error-background)' }}
                 >

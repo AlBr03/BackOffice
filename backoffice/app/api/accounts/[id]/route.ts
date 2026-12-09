@@ -54,9 +54,15 @@ export async function PATCH(
     return NextResponse.json({ error: 'Selecteer een winkel voor deze rol.' }, { status: 400 })
   }
 
-  const admin = createAdminClient()
+  if (user.id !== id && role !== 'admin') {
+    const { data: target, error } = await supabase.from('profiles').select('role').eq('id', id).maybeSingle()
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+    if (target?.role === 'admin') {
+      return NextResponse.json({ error: 'Alleen de beheerder kan de eigen rol wijzigen.' }, { status: 403 })
+    }
+  }
 
-  const { error } = await admin.from('profiles').upsert({
+  const { error } = await supabase.from('profiles').upsert({
     id,
     full_name: body?.full_name?.trim() || null,
     role,
@@ -64,7 +70,7 @@ export async function PATCH(
   })
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 })
+    return NextResponse.json({ error: error.message }, { status: error.code === '42501' ? 403 : 400 })
   }
 
   return NextResponse.json({ ok: true })
@@ -85,13 +91,6 @@ export async function DELETE(
     return NextResponse.json({ error: 'Niet ingelogd.' }, { status: 401 })
   }
 
-  if (user.id === id) {
-    return NextResponse.json(
-      { error: 'Je kunt je eigen account niet verwijderen.' },
-      { status: 400 }
-    )
-  }
-
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
@@ -100,6 +99,25 @@ export async function DELETE(
 
   if (!profile || !isOfficeLikeRole(profile.role)) {
     return NextResponse.json({ error: 'Geen toegang.' }, { status: 403 })
+  }
+
+  if (user.id === id) {
+    if (profile.role !== 'admin') {
+      return NextResponse.json({ error: 'Alleen beheerders kunnen hun eigen account verwijderen.' }, { status: 403 })
+    }
+
+    const { error } = await supabase.rpc('delete_own_administrator_account')
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: error.code === '42501' ? 403 : 400 })
+    }
+    return NextResponse.json({ ok: true })
+  }
+
+  const { data: target, error: targetError } = await supabase
+    .from('profiles').select('role').eq('id', id).maybeSingle()
+  if (targetError) return NextResponse.json({ error: targetError.message }, { status: 400 })
+  if (target?.role === 'admin') {
+    return NextResponse.json({ error: 'Alleen de beheerder kan het eigen account verwijderen.' }, { status: 403 })
   }
 
   const admin = createAdminClient()
