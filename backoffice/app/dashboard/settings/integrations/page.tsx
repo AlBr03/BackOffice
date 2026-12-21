@@ -7,7 +7,7 @@ export default function SettingsIntegrationsPage() {
     <SettingsShell
       currentPath="/dashboard/settings/integrations"
       title="Koppelingen"
-      description="Houd hier overzicht op externe koppelingen en de informatie die je backoffice daar nu al voor gebruikt."
+      description="Houd hier overzicht op externe koppelingen en de informatie die Intertex daar nu al voor gebruikt."
     >
       <section className="ui-card" style={{ display: 'grid', gap: 16 }}>
         <div className="ui-card-soft" style={{ display: 'grid', gap: 8 }}>

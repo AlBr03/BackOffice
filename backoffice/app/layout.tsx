@@ -23,8 +23,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "INTERSPORT Backoffice",
-  description: "Backoffice voor winkels, hoofdkantoor en printafdeling",
+  title: "Intertex",
+  applicationName: "Intertex",
+  openGraph: { title: "Intertex", siteName: "Intertex" },
+  description: "Orderbeheer voor winkels, hoofdkantoor en printafdeling",
 };
 
 const uiTheme = process.env.NEXT_PUBLIC_UI_THEME === "classic" ? "theme-classic" : "theme-modern";

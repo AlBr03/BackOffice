@@ -52,11 +52,11 @@ export default function LoginPage() {
               marginBottom: 8,
             }}
           >
-            INTERSPORT
+            Intertex
           </div>
           <h1 style={{ margin: 0, color: 'var(--heading-color)' }}>Inloggen</h1>
           <p style={{ margin: '8px 0 0 0', color: 'var(--text-soft)' }}>
-            Log in op het backoffice dashboard
+            Log in bij Intertex
           </p>
         </div>
 

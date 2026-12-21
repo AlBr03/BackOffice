@@ -8,7 +8,7 @@ const cards = [
   {
     href: '/dashboard/settings/appearance',
     title: 'Weergave',
-    description: 'Kies tussen lichte en donkere modus voor een prettigere backoffice-ervaring.',
+    description: 'Kies de lichte of donkere modus voor Intertex.',
   },
   {
     href: '/dashboard/settings/accounts',
@@ -42,7 +42,7 @@ export default function SettingsPage() {
     <SettingsShell
       currentPath="/dashboard/settings"
       title="Instellingen"
-      description="Beheer hier de vaste onderdelen van je backoffice, zodat accountbeheer, winkels, mail en koppelingen op een logische plek samenkomen."
+      description="Beheer hier de vaste onderdelen van Intertex, zodat accountbeheer, winkels, mail en koppelingen op een logische plek samenkomen."
     >
       <section
         className="ui-mobile-grid-two"
@@ -75,7 +75,7 @@ export default function SettingsPage() {
         <div>
           <div className="ui-eyebrow">Systeeminformatie</div>
           <h2 className="ui-section-title" style={{ marginTop: 8 }}>
-            INTERSPORT Backoffice
+            Intertex
           </h2>
         </div>
 
@@ -92,7 +92,7 @@ export default function SettingsPage() {
               Systeem
             </div>
             <div style={{ fontWeight: 700 }}>
-              Backoffice voor orderbeheer, klantcommunicatie en track & trace.
+              Intertex voor orderbeheer, klantcommunicatie en track & trace.
             </div>
           </div>
         </div>

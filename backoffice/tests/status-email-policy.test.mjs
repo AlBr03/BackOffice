@@ -52,7 +52,7 @@ test('internal arrival emails use the branded layout with an escaped summary and
   assert.match(message.html, /<!doctype html>/i)
   assert.match(message.html, /Printstatus gewijzigd &lt;test&gt;/)
   assert.ok(message.html.includes(`href="${url}"`))
-  assert.match(message.html, /Bekijk order in backoffice/)
+  assert.match(message.html, /Bekijk order in Intertex/)
   assert.match(message.html, /SHIRT-1/)
   assert.match(message.html, /Teamshirt/)
   assert.ok(message.text.includes(url))

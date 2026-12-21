@@ -78,7 +78,7 @@ export default function RegisterPage() {
               marginBottom: 8,
             }}
           >
-            INTERSPORT
+            Intertex
           </div>
           <h1 style={{ margin: 0, color: 'var(--heading-color)' }}>Account aanmaken</h1>
           <p style={{ margin: '8px 0 0 0', color: 'var(--text-soft)' }}>

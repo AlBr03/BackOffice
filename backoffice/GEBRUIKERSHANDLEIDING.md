@@ -1,11 +1,11 @@
-# Gebruikershandleiding INTERSPORT Backoffice
+# Gebruikershandleiding Intertex
 
 Versie: 2 oktober 2026  
 Doelgroep: winkels, hoofdkantoor, bestelverantwoordelijken, printafdeling, beheerders en klanten
 
-## 1. Doel van de backoffice
+## 1. Doel van Intertex
 
-De INTERSPORT Backoffice ondersteunt het volledige proces rond bestellingen voor klanten en verenigingen. In het systeem kunnen medewerkers:
+Intertex ondersteunt het volledige proces rond bestellingen voor klanten en verenigingen. In het systeem kunnen medewerkers:
 
 - orders aanmaken, bekijken en bijwerken;
 - producten, leveranciers, deadlines en printinformatie vastleggen;
@@ -41,7 +41,7 @@ Welke informatie en functies beschikbaar zijn, wordt bepaald door de rol van de 
 
 ### 2.1 Nog niet toegewezen
 
-Een nieuw account kan de rol **Nog niet toegewezen** hebben. De gebruiker kan dan wel inloggen, maar ziet nog geen orders en kan nog niet met de backoffice werken. Hoofdkantoor, een bestelverantwoordelijke of een beheerder moet eerst een definitieve rol toewijzen.
+Een nieuw account kan de rol **Nog niet toegewezen** hebben. De gebruiker kan dan wel inloggen, maar ziet nog geen orders en kan nog niet met Intertex werken. Hoofdkantoor, een bestelverantwoordelijke of een beheerder moet eerst een definitieve rol toewijzen.
 
 ### 2.2 Winkel
 
@@ -107,7 +107,7 @@ De beheerder heeft dezelfde functionele rechten als Hoofdkantoor en kan alle ord
 
 ### 2.8 Klant of vereniging
 
-Een klant heeft geen backofficeaccount nodig. Via de persoonlijke track-&-tracelink kan de klant:
+Een klant heeft geen Intertex-account nodig. Via de persoonlijke track-&-tracelink kan de klant:
 
 - het ordernummer en de eigen klant- of verenigingsnaam bekijken;
 - de artikelenstatus en eventuele printstatus volgen;
@@ -130,7 +130,7 @@ Is de link verlopen, al gebruikt of in een andere browser geopend? Vraag via **N
 
 ### Inloggen
 
-1. Open de backoffice.
+1. Open Intertex.
 2. Vul het e-mailadres en wachtwoord in.
 3. Kies **Inloggen**.
 4. Na een succesvolle aanmelding wordt het dashboard geopend.
@@ -374,7 +374,7 @@ Het uploadformulier verschijnt alleen als:
 - de order printwerk bevat; en
 - bij Logo's / actie **Klant levert aan** is gekozen.
 
-De klant kan één of meer `.ai`- of `.eps`-bestanden selecteren en uploaden. Na een succesvolle upload worden de bestanden zichtbaar in de backoffice en verschijnt een activiteit **Logo aangeleverd**.
+De klant kan één of meer `.ai`- of `.eps`-bestanden selecteren en uploaden. Na een succesvolle upload worden de bestanden zichtbaar in Intertex en verschijnt een activiteit **Logo aangeleverd**.
 
 > Tijdelijke technische beperking: het formulier vermeldt een maximum van 50 MB per bestand, maar de huidige uploadroute via Vercel accepteert in de praktijk maximaal ongeveer 4,5 MB voor de volledige aanvraag. Houd klantuploads voorlopig onder deze grens totdat directe uploads naar de bestandsopslag zijn geïmplementeerd.
 
@@ -388,7 +388,7 @@ Wanneer een printvoorbeeld beschikbaar is, kan de klant het op de track-&-tracep
 
 De beoordeling wordt direct bij de order opgeslagen en in de activiteit opgenomen. De printafdeling ontvangt een e-mail over de goedkeuring of afwijzing. Bij afwijzing wordt de feedback ook op de interne orderdetailpagina getoond.
 
-## 11. Notificaties in de backoffice
+## 11. Notificaties in Intertex
 
 Rechtsboven staat een bel-icoon. Het getal bij de bel geeft aan hoeveel nieuwe activiteiten sinds het laatste bezoek beschikbaar zijn.
 

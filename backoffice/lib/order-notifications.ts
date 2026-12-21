@@ -382,8 +382,8 @@ export async function sendInternalArrivalEmail(to: string, order: OrderNotificat
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? null,
-    ctaLabel: 'Bekijk order in backoffice',
-    footerNote: 'Dit is een interne melding voor medewerkers. Bekijk de order in de backoffice voor de verdere afhandeling.',
+    ctaLabel: 'Bekijk order in Intertex',
+    footerNote: 'Dit is een interne melding voor medewerkers. Bekijk de order in Intertex voor de verdere afhandeling.',
   })
   const text = `Order ${order.order_number}\n${getStoreName(order.stores)}\n${order.club_name}\n\n${changeSummary}\n\n${formatItems(order.order_items)}\n\n${order.order_detail_url ?? ''}`
   return sendBusinessMail('internal_arrival', order, {
@@ -611,10 +611,10 @@ export async function sendPrintProofReviewedEmail(
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
     footerNote: isApproved
-      ? 'Open de order in de backoffice om de printopdracht verder te verwerken.'
-      : 'Open de order in de backoffice om de aanpassing op te pakken.',
+      ? 'Open de order in Intertex om de printopdracht verder te verwerken.'
+      : 'Open de order in Intertex om de aanpassing op te pakken.',
   })
   const text = [
     'Beste printafdeling,',
@@ -635,7 +635,7 @@ export async function sendPrintProofReviewedEmail(
     'Feedback klant:',
     feedbackText || '-',
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     trackingUrl ? `Publieke bestelstatus:\n${trackingUrl}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
@@ -684,8 +684,8 @@ export async function sendPrintOrderCreatedEmail(
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de printopdracht verder te verwerken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de printopdracht verder te verwerken.',
   })
   const text = [
     'Beste printafdeling,',
@@ -706,7 +706,7 @@ export async function sendPrintOrderCreatedEmail(
     'Printinstructies:',
     order.print_instructions?.trim() || '-',
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     trackingUrl ? `Publieke bestelstatus:\n${trackingUrl}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
@@ -750,8 +750,8 @@ export async function sendOrderManagerOrderCreatedEmail(
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de artikelbestelling verder op te pakken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de artikelbestelling verder op te pakken.',
   })
   const text = [
     'Beste bestelverantwoordelijke,',
@@ -768,7 +768,7 @@ export async function sendOrderManagerOrderCreatedEmail(
     'Bestelde producten:',
     formatItems(order.order_items),
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
   ]
@@ -811,8 +811,8 @@ export async function sendStoreManagerArticleOrderCreatedEmail(
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de artikelbestelling verder op te pakken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de artikelbestelling verder op te pakken.',
   })
   const text = [
     'Beste winkelverantwoordelijke,',
@@ -829,7 +829,7 @@ export async function sendStoreManagerArticleOrderCreatedEmail(
     'Bestelde producten:',
     formatItems(order.order_items),
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
   ]
@@ -869,8 +869,8 @@ export async function sendArticleOrderReminderEmail(to: string, order: OrderNoti
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de artikelstatus bij te werken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de artikelstatus bij te werken.',
   })
   const text = [
     'Beste verantwoordelijke,',
@@ -881,7 +881,7 @@ export async function sendArticleOrderReminderEmail(to: string, order: OrderNoti
     'Bestelde producten:',
     formatItems(order.order_items),
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
   ]
@@ -921,8 +921,8 @@ export async function sendLogoOrderReminderEmail(to: string, order: OrderNotific
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de printstatus bij te werken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de printstatus bij te werken.',
   })
   const text = [
     'Beste verantwoordelijke,',
@@ -933,7 +933,7 @@ export async function sendLogoOrderReminderEmail(to: string, order: OrderNotific
     'Bestelde producten:',
     formatItems(order.order_items),
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
   ]
@@ -973,8 +973,8 @@ export async function sendArticleArrivalReminderEmail(to: string, order: OrderNo
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de artikelstatus bij te werken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de artikelstatus bij te werken.',
   })
   const text = [
     'Beste verantwoordelijke,',
@@ -985,7 +985,7 @@ export async function sendArticleArrivalReminderEmail(to: string, order: OrderNo
     'Bestelde producten:',
     formatItems(order.order_items),
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
   ]
@@ -1026,8 +1026,8 @@ export async function sendArticleDeliveryReminderEmail(to: string, order: OrderN
     order,
     storeName,
     trackingUrl: order.order_detail_url ?? trackingUrl,
-    ctaLabel: order.order_detail_url ? 'Open order in backoffice' : 'Bekijk bestelstatus',
-    footerNote: 'Open de order in de backoffice om de artikelstatus of verwachte leverdatum bij te werken.',
+    ctaLabel: order.order_detail_url ? 'Open order in Intertex' : 'Bekijk bestelstatus',
+    footerNote: 'Open de order in Intertex om de artikelstatus of verwachte leverdatum bij te werken.',
   })
   const text = [
     'Beste verantwoordelijke,',
@@ -1038,7 +1038,7 @@ export async function sendArticleDeliveryReminderEmail(to: string, order: OrderN
     'Bestelde producten:',
     formatItems(order.order_items),
     '',
-    order.order_detail_url ? `Open de order in de backoffice:\n${order.order_detail_url}\n` : '',
+    order.order_detail_url ? `Open de order in Intertex:\n${order.order_detail_url}\n` : '',
     'Met vriendelijke groet,',
     getStoreSignature(storeName),
   ]

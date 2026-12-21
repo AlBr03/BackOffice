@@ -15,7 +15,7 @@ export function AppBrand() {
 
   return (
     <Link href="/dashboard" className="app-brand">
-      {business.company.name} Backoffice
+      Intertex
     </Link>
   )
 }

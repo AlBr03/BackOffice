@@ -158,7 +158,7 @@ test('custom status wording preserves the branded order layout and internal arri
   assert.match(messages[0].html, /\$&amp;/)
   assert.match(messages[0].html, /Nieuwe status/)
   assert.match(messages[1].html, /href="https:\/\/example.com\/dashboard\/orders\/1"/)
-  assert.match(messages[1].html, /Bekijk order in backoffice/)
+  assert.match(messages[1].html, /Bekijk order in Intertex/)
 })
 
 test('custom emails resolve placeholders, use store contact overrides and escape HTML', () => {

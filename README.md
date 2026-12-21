@@ -1,6 +1,6 @@
 <div align="center">
 
-# INTERSPORT Backoffice
+# Intertex
 
 **From customer order to collection — one place to manage the entire process.**
 
@@ -17,7 +17,7 @@ Order management · Print production · Customer tracking · Team communication
 
 ## About
 
-INTERSPORT Backoffice helps stores, purchasing teams, head office, and the print department coordinate orders for customers and sports clubs.
+Intertex helps stores, purchasing teams, head office, and the print department coordinate orders for customers and sports clubs.
 
 The application brings order details, article availability, print instructions, customer approvals, and communication together. Customers can follow their order through a personal tracking link without creating an account.
 
