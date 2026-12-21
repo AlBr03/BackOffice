@@ -6,6 +6,23 @@ import { load } from './load-ts.mjs'
 const hosts=load('lib/tenant-host.ts')
 const policy=load('lib/mail-policy.ts')
 
+test('preview origins are distinct, exact and closed to arbitrary hosts',()=>{
+  const saved = process.env
+  try {
+    process.env = {...saved,NEXT_PUBLIC_INTERTEX_ROOT:'intertex-preview.invalid',
+      NEXT_PUBLIC_DEMO_HOST:'branch.vercel.app',NEXT_PUBLIC_TESTPARTNER_HOST:'build.vercel.app'}
+    for (const [slug,host] of [['demo','branch.vercel.app'],['testpartner','build.vercel.app']]) {
+      assert.equal(hosts.tenantSlug(host),slug)
+      assert.equal(hosts.tenantOrigin(slug),'https://'+host)
+    }
+    for (const host of ['demo.intertex.nl','admin.intertex-preview.invalid','unknown.vercel.app','branch.vercel.app.evil.test'])
+      assert.equal(hosts.tenantSlug(host),null)
+    assert.throws(()=>hosts.tenantOrigin('admin'))
+    process.env.NEXT_PUBLIC_TESTPARTNER_HOST='branch.vercel.app'
+    assert.equal(hosts.tenantSlug('branch.vercel.app'),null)
+  } finally { process.env = saved }
+})
+
 test('hostname parser allows one label and rejects domain suffix tricks and reserved labels',()=>{
   assert.equal(hosts.tenantSlug('Demo.intertex.nl'),'demo')
   assert.equal(hosts.tenantSlug('testpartner.localhost:3000','localhost'),'testpartner')

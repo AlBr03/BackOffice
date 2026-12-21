@@ -1,7 +1,18 @@
+function previewHost(slug: string) {
+  const demo = process.env.NEXT_PUBLIC_DEMO_HOST
+  const test = process.env.NEXT_PUBLIC_TESTPARTNER_HOST
+  const valid = /^[a-z0-9-]+\.vercel\.app$/
+  if (!demo || !test || demo === test || !valid.test(demo) || !valid.test(test)) return null
+  return slug === 'demo' ? demo : slug === 'testpartner' ? test : null
+}
+
 export function tenantSlug(host: string | null, root = process.env.NEXT_PUBLIC_INTERTEX_ROOT || 'intertex.nl') {
   if (!host || !/^[a-z0-9.-]+(:[0-9]+)?$/i.test(host)) return null
   const domain = root.toLowerCase()
   const value = host.toLowerCase()
+  if (domain === 'intertex-preview.invalid') {
+    return ['demo', 'testpartner'].find(slug => previewHost(slug) === value) ?? null
+  }
   const name = domain === 'localhost' ? value.replace(/:\d{1,5}$/, '') : value
   if (name === domain || name === 'www.' + domain) return 'www'
   if (!name.endsWith('.' + domain)) return null
@@ -11,6 +22,11 @@ export function tenantSlug(host: string | null, root = process.env.NEXT_PUBLIC_I
 
 export function tenantOrigin(slug: string) {
   const root = process.env.NEXT_PUBLIC_INTERTEX_ROOT || 'intertex.nl'
+  if (root === 'intertex-preview.invalid') {
+    const host = previewHost(slug)
+    if (!host) throw new Error('Unknown preview partner')
+    return 'https://' + host
+  }
   return root === 'localhost' ? 'http://' + slug + '.localhost:' + (process.env.PORT || '3000') : 'https://' + slug + '.' + root
 }
 
