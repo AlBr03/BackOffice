@@ -10,7 +10,7 @@ export async function notifyConversationMessage(order: MailOrder, fromCustomer: 
     if (!order.customer_email) return { skipped: true }
     return sendConversationEmail(order.customer_email,order,true)
   }
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { data: thread, error } = await admin.from('order_conversations').select('assigned_user,team').eq('order_id',order.id).single()
   if (error) throw new Error('Gesprek kon niet worden geladen.')
   const candidates = async (roles: string[], assigned?: string) => {
@@ -36,7 +36,7 @@ export async function notifyConversationMessage(order: MailOrder, fromCustomer: 
     return result.data.user?.email?.trim().toLowerCase()
   }))
   const emails = [...new Set(addresses.filter((v): v is string => !!v))]
-  const root = getPublicAppUrl()
+  const root = await getPublicAppUrl()
   const results = await Promise.allSettled(emails.map(to => sendConversationEmail(to,{ ...order, order_detail_url: root ? `${root}/dashboard/orders/${order.id}` : null },false)))
   return { total: emails.length, failed: results.filter(r => r.status === 'rejected').length }
 }

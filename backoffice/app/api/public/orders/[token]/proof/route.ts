@@ -15,7 +15,7 @@ function isPrintProofStatus(value: unknown): value is PrintProofStatus {
 }
 
 async function getRoleEmails(role: string, storeId?: string | null) {
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   let query = admin
     .from('profiles')
     .select('id')
@@ -82,7 +82,7 @@ async function notifyPrintDepartment(
   }
 
   const storeManagerEmail = (await getRoleEmails(STORE_MANAGER_ROLE, order.store_id))[0] ?? null
-  const appUrl = getPublicAppUrl()
+  const appUrl = await getPublicAppUrl()
   const notificationOrder = {
     ...order,
     store_manager_email: storeManagerEmail,
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Het bericht mag maximaal 2000 tekens zijn.' }, { status: 400 })
   }
 
-  const supabase = createAdminClient()
+  const supabase = await createAdminClient()
   const { data: order, error: orderError } = await supabase
     .from('orders')
     .select(
@@ -215,6 +215,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     })
     .eq('id', order.id)
     .eq('personalisation_version', order.personalisation_version)
+    .eq('print_proof_status', 'pending')
     .select('id')
     .maybeSingle()
 

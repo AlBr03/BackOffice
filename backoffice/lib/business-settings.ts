@@ -31,7 +31,7 @@ export type PersonalSettings = { mode: 'light' | 'dark'; dashboard: { articleSta
 export const TEMPLATE_VARIABLES = ['order_number', 'customer', 'store', 'tracking_url', 'article_status', 'print_status', 'deadline', 'delivery_date', 'company', 'contact_email', 'contact_phone', 'signature', 'products'] as const
 
 export function defaultBusinessSettings(): BusinessSettings {
-  const contact: ContactDetails = { name: 'INTERSPORT', email: '', phone: '', address: '', openingHours: '', signature: '' }
+  const contact: ContactDetails = { name: 'Intertex', email: '', phone: '', address: '', openingHours: '', signature: '' }
   return {
     company: { ...contact, brandColor: '#082d78' }, stores: {}, suppliers: [],
     defaults: { supplier: '', printSupplier: '', responsibility: 'order_manager', reminderDays: 2 },

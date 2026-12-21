@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Ongeldige uploadlink.' }, { status: 400 })
   }
 
-  const supabase = createAdminClient()
+  const supabase = await createAdminClient()
   const { data: order, error: orderError } = await supabase
     .from('orders')
     .select('id, order_number, has_print')

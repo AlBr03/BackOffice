@@ -69,7 +69,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Ongeldige printstatus.' }, { status: 400 })
   }
 
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { data: order, error: orderError } = await admin
     .from('orders')
     .select(

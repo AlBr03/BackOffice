@@ -62,12 +62,11 @@ export async function PATCH(
     }
   }
 
-  const { error } = await supabase.from('profiles').upsert({
-    id,
+  const { error } = await supabase.from('profiles').update({
     full_name: body?.full_name?.trim() || null,
     role,
     store_id: storeId,
-  })
+  }).eq('id',id).select('id').single()
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: error.code === '42501' ? 403 : 400 })
@@ -101,37 +100,9 @@ export async function DELETE(
     return NextResponse.json({ error: 'Geen toegang.' }, { status: 403 })
   }
 
-  if (user.id === id) {
-    if (profile.role !== 'admin') {
-      return NextResponse.json({ error: 'Alleen beheerders kunnen hun eigen account verwijderen.' }, { status: 403 })
-    }
-
-    const { error } = await supabase.rpc('delete_own_administrator_account')
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: error.code === '42501' ? 403 : 400 })
-    }
-    return NextResponse.json({ ok: true })
-  }
-
-  const { data: target, error: targetError } = await supabase
-    .from('profiles').select('role').eq('id', id).maybeSingle()
-  if (targetError) return NextResponse.json({ error: targetError.message }, { status: 400 })
-  if (target?.role === 'admin') {
-    return NextResponse.json({ error: 'Alleen de beheerder kan het eigen account verwijderen.' }, { status: 403 })
-  }
-
-  const admin = createAdminClient()
-  const { error: authError } = await admin.auth.admin.deleteUser(id)
-
-  if (authError) {
-    return NextResponse.json({ error: authError.message }, { status: 400 })
-  }
-
-  const { error: profileError } = await admin.from('profiles').delete().eq('id', id)
-
-  if (profileError) {
-    return NextResponse.json({ error: profileError.message }, { status: 400 })
-  }
-
-  return NextResponse.json({ ok: true })
+  const { data: target } = await supabase.from('profiles').select('id,role').eq('id',id).single()
+  if (!target || (target.role === 'admin' && user.id !== id)) return NextResponse.json({ error:'Geen toegang' }, {status:403})
+  const admin = await createAdminClient()
+  const result = await admin.from('partner_memberships').update({ active:false }).eq('user_id',target.id).select('user_id').single()
+  return result.error ? NextResponse.json({error:'Wijziging mislukt'},{status:400}) : NextResponse.json({ok:true})
 }

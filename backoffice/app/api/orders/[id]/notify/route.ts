@@ -3,11 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   sendOrderCompletedEmail,
-  sendOrderManagerOrderCreatedEmail,
-  sendStoreManagerArticleOrderCreatedEmail,
   sendOrderReadyForPickupEmail,
-  sendPrintOrderCreatedEmail,
-  sendOrderCreatedEmail,
   sendOrderStatusChangedEmail,
   sendPrintProofReadyEmail,
   shouldSendOrderCompletedEmail,
@@ -17,8 +13,6 @@ import { getPublicAppUrl } from '@/lib/public-url'
 import {
   isOfficeLikeRole,
   isStoreLikeRole,
-  ORDER_MANAGER_ROLE,
-  PRINT_ROLE,
   STORE_MANAGER_ROLE,
 } from '@/lib/roles'
 
@@ -114,7 +108,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (storeManagerProfile?.id) {
       try {
-        const admin = createAdminClient()
+        const admin = await createAdminClient()
         const { data: storeManagerAuthUser } = await admin.auth.admin.getUserById(
           storeManagerProfile.id
         )
@@ -132,9 +126,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const notificationOrder = {
     ...order,
     store_manager_email: storeManagerEmail,
-    order_detail_url: getPublicAppUrl()
-      ? `${getPublicAppUrl()}/dashboard/orders/${id}`
-      : null,
+    order_detail_url: (await getPublicAppUrl())+'/dashboard/orders/'+id,
   }
 
   if (body?.type === 'status_changed' && body.changeSummary) {
@@ -147,7 +139,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   if (body?.type === 'print_proof_ready') {
-    const admin = createAdminClient()
+    const admin = await createAdminClient()
     const fileName = typeof body.fileName === 'string' && body.fileName.trim()
       ? body.fileName.trim()
       : 'printvoorbeeld'
@@ -201,94 +193,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ ok: true, ...result })
   }
 
-  const customerResult = await sendOrderCreatedEmail(notificationOrder)
-  let orderManagerResults:
-    | {
-        total: number
-        sent: number
-        failed: number
-      }
-    | undefined
-  let storeManagerOrderResults:
-    | {
-        total: number
-        sent: number
-        failed: number
-      }
-    | undefined
-  let printResults:
-    | {
-        total: number
-        sent: number
-        failed: number
-      }
-    | undefined
-
-  async function sendRoleNotification(
-    role: string,
-    sender: (email: string) => Promise<unknown>,
-    storeId?: string | null
-  ) {
-    const admin = createAdminClient()
-    let profilesQuery = admin
-      .from('profiles')
-      .select('id')
-      .eq('role', role)
-
-    if (storeId) {
-      profilesQuery = profilesQuery.eq('store_id', storeId)
-    }
-
-    const { data: profiles, error: profilesError } = await profilesQuery
-
-    if (profilesError) {
-      console.error(`Profielen voor rol ${role} konden niet worden opgehaald`, profilesError)
-      return { total: 0, sent: 0, failed: 1 }
-    }
-
-    const emails = (
-      await Promise.all(
-        (profiles ?? []).map(async (profile) => {
-          const { data } = await admin.auth.admin.getUserById(profile.id)
-          return data.user?.email ?? null
-        })
-      )
-    ).filter((email): email is string => Boolean(email))
-
-    const results = await Promise.allSettled(emails.map(sender))
-
-    return {
-      total: emails.length,
-      sent: results.filter((result) => result.status === 'fulfilled').length,
-      failed: results.filter((result) => result.status === 'rejected').length,
-    }
-  }
-
-  if (order.article_order_responsibility === ORDER_MANAGER_ROLE) {
-    orderManagerResults = await sendRoleNotification(ORDER_MANAGER_ROLE, (email) =>
-      sendOrderManagerOrderCreatedEmail(email, notificationOrder)
-    )
-  }
-
-  if (order.article_order_responsibility === STORE_MANAGER_ROLE) {
-    storeManagerOrderResults = await sendRoleNotification(
-      STORE_MANAGER_ROLE,
-      (email) => sendStoreManagerArticleOrderCreatedEmail(email, notificationOrder),
-      order.store_id
-    )
-  }
-
-  if (order.has_print) {
-    printResults = await sendRoleNotification(PRINT_ROLE, (email) =>
-      sendPrintOrderCreatedEmail(email, notificationOrder)
-    )
-  }
-
-  return NextResponse.json({
-    ok: true,
-    customer: customerResult,
-    orderManager: orderManagerResults,
-    storeManagerOrder: storeManagerOrderResults,
-    print: printResults,
-  })
+  // Only submit_order may register a creation event.
+  return NextResponse.json({error:'Ongeldig evenement.'},{status:400})
 }

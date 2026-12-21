@@ -8,8 +8,8 @@ const ts = require('typescript')
 function load(relative, mocks = {}, cache = new Map()) {
   const filename = path.resolve(__dirname, '..', relative)
   if (cache.has(filename)) return cache.get(filename).exports
-  const module = { exports: {} }
-  cache.set(filename, module)
+  const loadedModule = { exports: {} }
+  cache.set(filename, loadedModule)
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
@@ -19,8 +19,8 @@ function load(relative, mocks = {}, cache = new Map()) {
     const target = name.startsWith('@/') ? name.slice(2) : name.startsWith('.') ? path.relative(path.resolve(__dirname, '..'), path.resolve(path.dirname(filename), name)) : null
     return target ? load(`${target}.ts`, mocks, cache) : require(name)
   }
-  new Function('require', 'module', 'exports', output)(resolve, module, module.exports)
-  return module.exports
+  new Function('require', 'module', 'exports', output)(resolve, loadedModule, loadedModule.exports)
+  return loadedModule.exports
 }
 
 const rules = load('lib/dropdown-settings.ts')
@@ -124,6 +124,7 @@ function routeFixture({ role = 'office', loggedIn = true, row = { options: fresh
     writes,
     route: load('app/api/settings/dropdowns/route.ts', {
       'next/server': { NextResponse: { json: (body, options) => Response.json(body, options) } },
+      '@/lib/business-settings-server': { loadBusinessSettings: async () => ({ settings: load('lib/business-settings.ts').defaultBusinessSettings() }) },
       '@/lib/supabase/server': { createClient: async () => client },
     }),
   }

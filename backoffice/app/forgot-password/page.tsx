@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { AuthCard } from '@/components/auth-card'
-import { createClient } from '@/lib/supabase/client'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -17,10 +16,8 @@ export default function ForgotPasswordPage() {
     if (lock.current) return
     lock.current = true; setPending(true); setError(null); setSent(false)
     try {
-      const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/auth/recovery`,
-      })
-      if (error) { setError('De aanvraag kon niet worden verstuurd. Probeer het over een paar minuten opnieuw.'); return }
+      const response = await fetch('/api/recovery', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ email }) })
+      if (!response.ok) { setError('De aanvraag kon niet worden verstuurd. Probeer het over een paar minuten opnieuw.'); return }
       setSent(true)
     } catch { setError('Verbinding mislukt. Probeer het opnieuw.') }
     finally { lock.current = false; setPending(false) }

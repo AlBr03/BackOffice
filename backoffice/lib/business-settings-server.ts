@@ -1,3 +1,4 @@
+import { requestSlug } from './tenant'
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
@@ -8,8 +9,14 @@ export const loadBusinessSettings = cache(async () => {
   const supabase = await createClient()
   const { data, error } = await supabase.from('business_settings').select('settings, version').eq('id', 1).single()
   if (error) {
-    const { data: publicSettings } = await supabase.rpc('public_business_details')
-    return { settings: mergeBusinessSettings(publicSettings), version: 0, error }
+    const slug = await requestSlug()
+    if (slug && !['www','admin'].includes(slug)) {
+      const scoped = await createAdminClient()
+      const {data: row} = await scoped.from('business_settings').select('settings').single()
+      // Public tracking and login never receive suppliers, notification rules or internal templates.
+      return {settings:mergeBusinessSettings({company:row?.settings?.company}),version:0,error}
+    }
+    return { settings: mergeBusinessSettings({}), version: 0, error }
   }
   return { settings: mergeBusinessSettings(data?.settings), version: data?.version ?? 0, error }
 })
@@ -23,7 +30,8 @@ export const loadPersonalSettings = cache(async (userId: string) => {
 })
 
 // Cron and customer-triggered transactional mail have no employee session.
-export const loadBusinessSettingsForSystem = cache(async () => {
-  const { data, error } = await createAdminClient().from('business_settings').select('settings, version').eq('id', 1).single()
+export async function loadBusinessSettingsForSystem() {
+  const { data, error } = await (await createAdminClient()).from('business_settings').select('settings, version').eq('id', 1).single()
+  if (error || !data) throw new Error('Business settings unavailable')
   return { settings: mergeBusinessSettings(data?.settings), version: data?.version ?? 0, error }
-})
+}

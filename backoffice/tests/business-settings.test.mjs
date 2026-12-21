@@ -137,6 +137,7 @@ test('custom status wording preserves the branded order layout and internal arri
   const order = { order_number: 'ORD-1', club_name: '<Club>', customer_email: 'customer@example.com', article_status: 'ordered', print_status: 'new', has_print: true, notes: null, deadline: null, delivery_date: null, order_detail_url: 'https://example.com/dashboard/orders/1', order_items: [{ product: 'Teamshirt', quantity: 2, product_code: 'SHIRT-1', size: 'M' }] }
   const messages = []
   const notifications = load('lib/order-notifications.ts', {
+    '@/lib/public-url': { getPublicOrderTrackingUrl: async () => 'https://demo.example.test/track' },
     '@/lib/dropdown-settings-server': { loadDropdownSettings: async () => ({ settings: dropdownDefaults() }) },
     '@/lib/send-business-mail': { sendBusinessMail: async (event, current, original) => {
       const values = mail.emailTemplateValues(settings, current, 'https://example.com/track/1')
@@ -192,7 +193,7 @@ test('outgoing mail uses system settings without an employee session and disable
     '@/lib/business-settings-server': { loadBusinessSettingsForSystem: async () => ({ settings }) },
     '@/lib/dropdown-settings-server': { loadDropdownSettings: async () => ({ settings: dropdownDefaults() }) },
     '@/lib/public-url': { getPublicOrderTrackingUrl: () => 'https://example.com/order/1' },
-    '@/lib/mail': { sendMail: async (message) => { sent.push(message); return { skipped: false } } },
+    './queue-message': { queueMessage: async (event, number, message) => { sent.push(message); return { skipped: false } } },
   })
   const order = { order_number: '1', club_name: 'Team', article_status: 'new', print_status: 'new' }
   settings.emails.created.enabled = false
@@ -211,7 +212,7 @@ test('every real email template can be previewed without contacting the mail tra
     '@/lib/dropdown-settings-server': { loadDropdownSettings: async () => ({ settings: dropdownDefaults() }) },
     '@/lib/business-settings-server': { loadBusinessSettingsForSystem: async () => { throw new Error('A preview must use its draft instead of saved settings') } },
     '@/lib/public-url': { getPublicOrderTrackingUrl: () => 'https://example.invalid/order/preview' },
-    '@/lib/mail': { sendMail: async () => { sends++; throw new Error('A preview must never send mail') } },
+    './queue-message': { queueMessage: async () => { sends++; throw new Error('A preview must never send mail') } },
   }
   const { renderEmailPreview } = load('lib/email-preview-server.ts', mocks)
   for (const event of Object.keys(rules.EMAIL_NAMES)) {
@@ -230,7 +231,7 @@ test('parallel email previews isolate drafts and render customized subjects corr
     '@/lib/dropdown-settings-server': { loadDropdownSettings: async () => ({ settings: dropdownDefaults() }) },
     '@/lib/business-settings-server': { loadBusinessSettingsForSystem: async () => { throw new Error('Unexpected database read') } },
     '@/lib/public-url': { getPublicOrderTrackingUrl: () => 'https://example.invalid/order/preview' },
-    '@/lib/mail': { sendMail: async () => { throw new Error('Unexpected mail send') } },
+    './queue-message': { queueMessage: async () => { throw new Error('Unexpected mail send') } },
   })
   const first = defaults(), second = defaults()
   first.emails.created.subject = 'First {{order_number}}'; second.emails.created.subject = 'Second {{order_number}}'

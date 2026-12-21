@@ -20,7 +20,7 @@ export default function LoginPage() {
       return
     }
 
-    window.location.href = '/dashboard'
+    window.location.href = window.location.hostname.startsWith('admin.') ? '/platform' : '/dashboard'
   }
 
   return (

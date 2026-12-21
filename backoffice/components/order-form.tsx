@@ -41,6 +41,7 @@ export function OrderForm({
   const defaults = orderDefaults(business, storeId)
   const router = useRouter()
   const supabase = createClient()
+  const submissionId = useRef<string | null>(null)
   const submitLockRef = useRef(false)
 
   const isStoreUser = isStoreLikeRole(role)
@@ -148,9 +149,6 @@ export function OrderForm({
       return
     }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
 
     const printError = productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
     if (printError) { setError(printError); submitLockRef.current = false; setIsSubmitting(false); return }
@@ -164,9 +162,10 @@ export function OrderForm({
       return
     }
 
-    const { data: insertedOrder, error: insertError } = await supabase
-      .from('orders')
-      .insert({
+    submissionId.current ??= crypto.randomUUID()
+    const { data: orderId, error: insertError } = await supabase.rpc('submit_order', {
+      p_submission: submissionId.current,
+      p_order: {
         store_id: selectedStoreId,
         club_name: clubName,
         accepted_by: acceptedBy || null,
@@ -193,68 +192,23 @@ export function OrderForm({
         deadline: deadline || null,
         delivery_date: deliveryDate || null,
         notes: notes.trim() || null,
-      })
-      .select('id')
-      .single()
-
-    if (insertError || !insertedOrder) {
-      setError(insertError?.message ?? 'De order kon niet worden opgeslagen.')
-      submitLockRef.current = false
-      setIsSubmitting(false)
-      return
-    }
-
-    const activityDescription = hasPrint
-      ? 'Order aangemaakt met printwerk'
-      : 'Order aangemaakt'
-
-    const [{ error: itemsError }, { error: activityError }] = await Promise.all([
-      supabase.from('order_items').insert(
-        normalizedProductLines.map((line) => ({
-          order_id: insertedOrder.id,
+      },
+      p_items: normalizedProductLines.map((line) => ({
           product: line.product,
           quantity: line.quantity,
           product_code: line.productCode || null,
           size: line.size || null,
           supplier_available_date: line.supplierAvailableDate || null,
           personalisation: line.personalisation ?? null,
-        }))
-      ),
-      supabase.from('order_activity_log').insert({
-        order_id: insertedOrder.id,
-        action_type: 'created',
-        description: activityDescription,
-        new_status: 'new',
-        performed_by: user?.id ?? null,
-      }),
-    ])
-
-    if (itemsError) {
-      setError(itemsError.message)
-      submitLockRef.current = false
-      setIsSubmitting(false)
-      return
-    }
-
-    if (activityError) {
-      setError(activityError.message)
-      submitLockRef.current = false
-      setIsSubmitting(false)
-      return
-    }
-
-    fetch(`/api/orders/${insertedOrder.id}/notify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ type: 'created' }),
-      keepalive: true,
-    }).catch((notificationError) => {
-      console.error('Ordermail kon niet worden verstuurd', notificationError)
+      })),
     })
-
-    router.push(`/dashboard/orders/${insertedOrder.id}`)
+    if (insertError || !orderId) {
+      setError(insertError?.message ?? 'De order kon niet worden opgeslagen.')
+      submitLockRef.current = false
+      setIsSubmitting(false)
+      return
+    }
+    router.push('/dashboard/orders/' + orderId)
     router.refresh()
   }
 

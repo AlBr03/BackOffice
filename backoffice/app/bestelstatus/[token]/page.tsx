@@ -9,7 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { PublicLogoUploadForm } from '@/components/public-logo-upload-form'
 import { PublicPrintProofApprovalForm } from '@/components/public-print-proof-approval-form'
 import { getLogoAction, shouldCustomerUploadLogo } from '@/lib/logo-action'
-import { parseProductDescription, sortProductLines } from '@/lib/order-fields'
+import { type ProductLine, parseProductDescription, sortProductLines } from '@/lib/order-fields'
 import {
   ARTICLE_STATUS_OPTIONS,
   PRINT_STATUS_OPTIONS,
@@ -186,7 +186,7 @@ function withMissingPrintProofFields<T extends object>(order: T) {
 
 export default async function OrderTrackingPage({ params }: PageProps) {
   const { token } = await params
-  const supabase = createAdminClient()
+  const supabase = await createAdminClient()
 
   let { data: order, error } = await supabase
     .from('orders')
@@ -224,7 +224,7 @@ export default async function OrderTrackingPage({ params }: PageProps) {
   const { settings: dropdownSettings } = await loadDropdownSettings()
   const logoAction = getLogoAction(order.logo_action, dropdownSettings.logo_action)
   const customerShouldUploadLogo = shouldCustomerUploadLogo(order.logo_action)
-  const productLines = sortProductLines(order.order_items?.length
+  const productLines = sortProductLines<ProductLine>(order.order_items?.length
     ? order.order_items.map((item) => ({
         product: item.product,
         quantity: item.quantity,

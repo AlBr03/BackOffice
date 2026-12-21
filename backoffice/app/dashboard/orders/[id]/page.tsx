@@ -507,7 +507,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
   const printStatusStyle = getPrintStatusStyle(order.print_status)
   const { settings: dropdownSettings } = await loadDropdownSettings()
   const logoAction = getLogoAction(order.logo_action, dropdownSettings.logo_action)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const productLines = sortProductLines(order.order_items?.length
     ? order.order_items.map((item) => ({
         product: item.product,
@@ -539,7 +539,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
                 </Link>
               </div>
 
-              <div className="ui-eyebrow" style={{ marginBottom: 8 }}>Intersport order</div>
+              <div className="ui-eyebrow" style={{ marginBottom: 8 }}>Intertex order</div>
 
               <h1 className="ui-title">
                 {order.order_number}
@@ -868,8 +868,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
                   </>
                 ) : (
                   <div style={{ color: 'var(--text-soft)', fontWeight: 600 }}>
-                    Stel `NEXT_PUBLIC_APP_URL` in, of zet Vercel system environment variables aan,
-                    om een volledige publieke link te tonen.
+                    De bestellink is niet beschikbaar.
                   </div>
                 )}
               </div>

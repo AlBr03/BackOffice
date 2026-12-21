@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { platformActor, requestSlug } from '@/lib/tenant'
 import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: NextRequest) {
@@ -15,6 +16,11 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
       : await supabase.auth.exchangeCodeForSession(code!)
     if (error || !data.user || !data.session) return NextResponse.redirect(failure)
+    const membership = await requestSlug()==='admin' ? await platformActor() : (await supabase.from('partners').select('id').maybeSingle()).data
+    if (!membership) {
+      await supabase.auth.signOut({scope:'local'})
+      return NextResponse.redirect(failure)
+    }
     // Fixed destination: no open redirects and no tokens in the destination URL.
     return NextResponse.redirect(new URL('/reset-password', request.url))
   } catch { return NextResponse.redirect(failure) }

@@ -8,7 +8,7 @@ import { notifyConversationMessage } from '@/lib/order-conversation-mail'
 class ConversationError extends Error { constructor(message: string, public status = 400) { super(message) } }
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 async function context(identifier: string, customer: boolean) {
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   let actor: string | null = null
   let profile: { role: string | null; store_id: string | null } | null = null
   if (!customer) {

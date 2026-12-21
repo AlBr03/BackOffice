@@ -53,7 +53,7 @@ function getStoreName(stores?: StoreRelation) {
 }
 
 function getStoreSignature(storeName: string) {
-  return /^intersport\b/i.test(storeName) ? storeName : `Intersport ${storeName}`
+  return storeName
 }
 
 function formatDate(value?: string | null) {
@@ -186,7 +186,7 @@ function emailLayout({
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 640px; background: #ffffff; border-radius: 14px; overflow: hidden; border: 1px solid #dce4ef;">
             <tr>
               <td style="background: #082d78; padding: 24px 28px;">
-                <div style="color: #ffffff; font-size: 12px; letter-spacing: 2px; font-weight: 800; text-transform: uppercase;">INTERSPORT</div>
+                <div style="color: #ffffff; font-size: 12px; letter-spacing: 2px; font-weight: 800; text-transform: uppercase;">Intertex</div>
                 <div style="color: #ffffff; font-size: 24px; line-height: 1.25; font-weight: 800; margin-top: 8px;">${escapeHtml(title)}</div>
               </td>
             </tr>
@@ -238,7 +238,7 @@ function emailLayout({
             </tr>
             <tr>
               <td style="background: #f7f9fc; padding: 18px 28px; color: #697386; font-size: 12px; line-height: 1.6; border-top: 1px solid #e1e7f0;">
-                Deze e-mail is automatisch verzonden door INTERSPORT Veghel. Reageert u op dit bericht, dan komt uw reactie terecht bij de verantwoordelijke winkel.
+                Deze e-mail is automatisch verzonden via Intertex.
               </td>
             </tr>
           </table>
@@ -258,7 +258,7 @@ export async function sendOrderCreatedEmail(order: OrderNotificationOrder) {
 
   const storeName = getStoreName(order.stores)
   const subject = `Bevestiging van uw order ${order.order_number}`
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const html = emailLayout({
     dropdownSettings,
     title: 'Uw bestelling is ontvangen',
@@ -325,7 +325,7 @@ export async function sendOrderStatusChangedEmail(
 
   const storeName = getStoreName(order.stores)
   const subject = `Update over uw order ${order.order_number}`
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const html = emailLayout({
     dropdownSettings,
     title: 'Update over uw bestelling',
@@ -394,7 +394,7 @@ export async function sendInternalArrivalEmail(to: string, order: OrderNotificat
 }
 
 export async function sendConversationEmail(to: string, order: OrderNotificationOrder, customer: boolean) {
-  const url = customer ? getPublicOrderTrackingUrl(order.tracking_token) : order.order_detail_url
+  const url = customer ? await getPublicOrderTrackingUrl(order.tracking_token) : order.order_detail_url
   const text = `${customer ? 'Er staat een antwoord op uw vraag klaar.' : 'Er is een nieuw klantbericht voor deze order.'}\n\nOrder: ${order.order_number}\nKlant: ${order.club_name}\nWinkel: ${getStoreName(order.stores)}\n\n${url ? `Open het gesprek via:\n${url}#order-conversation` : 'Open de order om het gesprek te bekijken.'}`
   return sendBusinessMail(customer ? 'conversation_reply' : 'conversation_question',order,{
     to, subject: `${customer ? 'Antwoord op uw vraag' : 'Nieuw klantbericht'} — order ${order.order_number}`,
@@ -422,7 +422,7 @@ export async function sendOrderReadyForPickupEmail(order: OrderNotificationOrder
 
   const storeName = getStoreName(order.stores)
   const subject = `Uw order ${order.order_number} kan worden opgehaald`
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const html = emailLayout({
     dropdownSettings,
     title: 'Uw bestelling staat klaar',
@@ -478,7 +478,7 @@ export async function sendOrderCompletedEmail(order: OrderNotificationOrder) {
 
   const storeName = getStoreName(order.stores)
   const subject = `Bedankt voor uw order ${order.order_number}`
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const html = emailLayout({
     dropdownSettings,
     title: 'Bedankt voor uw bestelling',
@@ -532,7 +532,7 @@ export async function sendPrintProofReadyEmail(order: OrderNotificationOrder) {
 
   const storeName = getStoreName(order.stores)
   const subject = `Printvoorbeeld klaar voor order ${order.order_number}`
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const html = emailLayout({
     dropdownSettings,
     title: 'Printvoorbeeld klaar voor beoordeling',
@@ -590,7 +590,7 @@ export async function sendPrintProofReviewedEmail(
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const isApproved = status === 'approved'
   const subject = isApproved
     ? `Printvoorbeeld goedgekeurd voor order ${order.order_number}`
@@ -663,7 +663,7 @@ export async function sendPrintOrderCreatedEmail(
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const subject = `Nieuwe printopdracht voor order ${order.order_number}`
   const html = emailLayout({
     dropdownSettings,
@@ -734,7 +734,7 @@ export async function sendOrderManagerOrderCreatedEmail(
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const subject = `Nieuwe artikelbestelling voor order ${order.order_number}`
   const html = emailLayout({
     dropdownSettings,
@@ -795,7 +795,7 @@ export async function sendStoreManagerArticleOrderCreatedEmail(
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const subject = `Artikelen bestellen voor order ${order.order_number}`
   const html = emailLayout({
     dropdownSettings,
@@ -853,7 +853,7 @@ export async function sendArticleOrderReminderEmail(to: string, order: OrderNoti
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const subject = `Reminder: artikelen bestellen voor order ${order.order_number}`
   const html = emailLayout({
     dropdownSettings,
@@ -905,7 +905,7 @@ export async function sendLogoOrderReminderEmail(to: string, order: OrderNotific
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const subject = `Reminder: logo's bestellen voor order ${order.order_number}`
   const html = emailLayout({
     dropdownSettings,
@@ -957,7 +957,7 @@ export async function sendArticleArrivalReminderEmail(to: string, order: OrderNo
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const subject = `Reminder: artikelen nog niet binnen voor order ${order.order_number}`
   const html = emailLayout({
     dropdownSettings,
@@ -1009,7 +1009,7 @@ export async function sendArticleDeliveryReminderEmail(to: string, order: OrderN
   }
 
   const storeName = getStoreName(order.stores)
-  const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
+  const trackingUrl = await getPublicOrderTrackingUrl(order.tracking_token)
   const expectedDate = formatDate(order.expected_article_delivery_date)
   const subject = `Reminder: verwachte artikellevering voor order ${order.order_number}`
   const html = emailLayout({

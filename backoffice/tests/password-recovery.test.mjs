@@ -14,7 +14,8 @@ test('password reset requires eight characters and matching confirmation without
 function recoveryRoute(result = { data: { user: { id: 'user' }, session: { access_token: 'secret' } }, error: null }) {
   const calls = []
   const { GET } = load('app/auth/recovery/route.ts', {
-    '@/lib/supabase/server': { createClient: async () => ({ auth: {
+    '@/lib/tenant': { requestSlug: async () => 'demo' },
+    '@/lib/supabase/server': { createClient: async () => ({ from: () => ({ select: () => ({ maybeSingle: async () => ({data:{id:'partner'}}) }) }), auth: {
       exchangeCodeForSession: async code => { calls.push(['code', code]); return result },
       verifyOtp: async value => { calls.push(['otp', value]); return result },
     } }) },

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { tenantSlug } from '@/lib/tenant-host'
+import { headers, cookies } from 'next/headers'
 
 export async function createClient() {
   const cookieStore = await cookies()
@@ -8,6 +9,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { headers: { 'x-intertex-partner': tenantSlug((await headers()).get('host')) ?? '' } },
       cookies: {
         getAll() {
           return cookieStore.getAll()

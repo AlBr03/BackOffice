@@ -1,3 +1,5 @@
+import { systemClient } from '@/lib/supabase/system'
+import { job } from '@/lib/tenant'
 import { loadBusinessSettingsForSystem as loadBusinessSettings } from '@/lib/business-settings-server'
 import { reminderKinds } from '@/lib/reminder-rules'
 import type { BusinessSettings } from '@/lib/business-settings'
@@ -89,7 +91,7 @@ async function getRoleEmails(role: string, storeId?: string | null) {
   // Older saved reminder settings may still include the administrator role.
   if (role === 'admin') return []
   if (role === STORE_MANAGER_ROLE && !storeId) return []
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   let query = admin
     .from('profiles')
     .select('id')
@@ -134,7 +136,7 @@ async function getArticleResponsibleEmails(order: ReminderOrder) {
 }
 
 async function sendReminder(kind: ReminderKind, order: ReminderOrder, settings: BusinessSettings) {
-  const appUrl = getPublicAppUrl()
+  const appUrl = await getPublicAppUrl()
   const storeManagerEmail = await getStoreManagerEmail(order.store_id)
   const notificationOrder = {
     ...order,
@@ -216,9 +218,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Geen toegang.' }, { status: 401 })
   }
 
+  const { data, error } = await systemClient().from('partners').select('id,subdomain,name').eq('active',true)
+  if (error) return NextResponse.json({ok:false},{status:503})
+  const results = []
+  for (const partner of data) results.push((await job.run(partner,processPartner)).ok)
+  return NextResponse.json({ok:results.every(Boolean)}, {status:results.every(Boolean)?200:503})
+}
+
+async function processPartner() {
   const { settings } = await loadBusinessSettings()
   const now = new Date()
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { data: orders, error } = await admin
     .from('orders')
     .select(

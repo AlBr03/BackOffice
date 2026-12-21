@@ -4,6 +4,7 @@ import { load } from './load-ts.mjs'
 const { hasArrivalChange, suppressCustomerArrivalEmail } = load('lib/status-email-policy.ts')
 const sent = []
 const mail = load('lib/order-notifications.ts', {
+    '@/lib/public-url': { getPublicOrderTrackingUrl: async () => 'https://demo.example.test/track' },
   '@/lib/dropdown-settings-server': { loadDropdownSettings: async () => ({ settings: load('lib/dropdown-settings.ts').defaultDropdownSettings() }) },
   '@/lib/send-business-mail': { sendBusinessMail: async (event, order, message) => { sent.push({ event, message }); return { skipped: false } } },
 })

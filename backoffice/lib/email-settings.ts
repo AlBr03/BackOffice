@@ -32,13 +32,13 @@ export function configuredEmail(settings: BusinessSettings, event: EmailKey, val
       html = `<html><body style="font-family:Arial,sans-serif;color:#132033"><h1 style="color:${settings.company.brandColor}">${escapeHtml(settings.company.name)}</h1><div style="white-space:pre-wrap">${escapeHtml(body)}</div><p>Order ${escapeHtml(values.order_number)} · ${escapeHtml(values.customer)}</p><p>Artikelen: ${escapeHtml(values.article_status)} · Print: ${escapeHtml(values.print_status)}</p><p style="white-space:pre-wrap">${escapeHtml(values.products)}</p>${link}<p style="white-space:pre-wrap">${escapeHtml(signature)}\n${escapeHtml(values.contact_email)}\n${escapeHtml(values.contact_phone)}</p></body></html>`
     }
   } else {
-    html = html.replace('>INTERSPORT</div>', `>${escapeHtml(settings.company.name)}</div>`).replaceAll('background: #082d78;', `background: ${settings.company.brandColor};`)
+    html = html.replace('>Intertex</div>', `>${escapeHtml(settings.company.name)}</div>`).replaceAll('background: #082d78;', `background: ${settings.company.brandColor};`)
     if (settings.company.signature || settings.company.email || settings.company.phone || signature !== `Met vriendelijke groet,\n${values.store}`) {
       const footer = `${signature}\n${values.contact_email}\n${values.contact_phone}`.trim()
       text += `\n\n${footer}`
       html = html.replace('</body>', `<p style="white-space:pre-wrap;font-family:Arial,sans-serif">${escapeHtml(footer)}</p></body>`)
     }
   }
-  html = html.replace('>INTERSPORT</div>', () => `>${escapeHtml(settings.company.name)}</div>`).replaceAll('background: #082d78;', `background: ${settings.company.brandColor};`)
+  html = html.replace('>Intertex</div>', () => `>${escapeHtml(settings.company.name)}</div>`).replaceAll('background: #082d78;', `background: ${settings.company.brandColor};`)
   return { subject, text, html }
 }

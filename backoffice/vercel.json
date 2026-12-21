@@ -1,5 +1,6 @@
 {
   "crons": [
+    { "path": "/api/mail/process", "schedule": "* * * * *" },
     {
       "path": "/api/reminders/orders",
       "schedule": "0 7 * * *"

@@ -5,11 +5,12 @@ type MailOptions = {
   subject: string
   text: string
   html?: string
+  approvedFrom?: string
   replyTo?: string | null
 }
 
-export const ADMINISTRATION_EMAIL = 'administratie@intersportveghel.nl'
-export const ADMINISTRATION_FROM = `"Intersport Veghel Administratie" <${ADMINISTRATION_EMAIL}>`
+const ADMINISTRATION_EMAIL = process.env.MAIL_SENDER_ADDRESS || ''
+export const ADMINISTRATION_FROM = ADMINISTRATION_EMAIL
 
 type MailProvider = 'microsoft-graph' | 'smtp'
 
@@ -147,14 +148,15 @@ async function sendMailWithMicrosoftGraph({ to, subject, text, html, replyTo }: 
   }
 }
 
-async function sendMailWithSmtp({ to, subject, text, html, replyTo }: MailOptions) {
+async function sendMailWithSmtp({ approvedFrom, to, subject, text, html, replyTo }: MailOptions) {
   const port = parsePort()
-  const from = process.env.MAIL_FROM || ADMINISTRATION_FROM
+  const from = approvedFrom || process.env.MAIL_FROM || ADMINISTRATION_FROM
   const senderAddress = getSenderAddress()
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port,
     secure: isSecure(port),
+    requireTLS: true,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -171,7 +173,8 @@ async function sendMailWithSmtp({ to, subject, text, html, replyTo }: MailOption
   })
 }
 
-export async function sendMail(options: MailOptions) {
+export async function sendMail(options: MailOptions, approvedFrom?: string) {
+  if (approvedFrom) options = { ...options, approvedFrom }
   const provider = getMailProvider()
 
   if (!isMailConfigured()) {

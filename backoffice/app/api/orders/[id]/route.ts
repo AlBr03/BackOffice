@@ -25,7 +25,7 @@ export async function DELETE(_: Request, context: RouteContext) {
     .eq('id', user.id)
     .single()
 
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { data: order, error: orderError } = await admin
     .from('orders')
     .select('store_id')

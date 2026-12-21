@@ -65,7 +65,7 @@ async function getPerformerNames(userIds: string[]) {
     return new Map<string, string>()
   }
 
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { data } = await admin
     .from('profiles')
     .select('id, full_name')
@@ -89,7 +89,7 @@ export async function GET() {
     })
   }
 
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { data: readState } = await admin
     .from('notification_read_state')
     .select('last_seen_at')
@@ -219,7 +219,7 @@ export async function POST(request: NextRequest) {
   const seenAt = requestedSeenAt && !Number.isNaN(new Date(requestedSeenAt).getTime())
     ? requestedSeenAt
     : new Date().toISOString()
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const { error } = await admin
     .from('notification_read_state')
     .upsert({

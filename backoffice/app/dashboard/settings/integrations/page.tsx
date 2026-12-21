@@ -1,7 +1,7 @@
 import { SettingsShell } from '@/components/settings-shell'
 
 export default function SettingsIntegrationsPage() {
-  const hasAppUrl = Boolean(process.env.NEXT_PUBLIC_APP_URL)
+
 
   return (
     <SettingsShell
@@ -21,9 +21,7 @@ export default function SettingsIntegrationsPage() {
         <div className="ui-card-soft" style={{ display: 'grid', gap: 8 }}>
           <div className="ui-section-title">Track & trace</div>
           <div className="ui-text-muted">
-            {hasAppUrl
-              ? 'De publieke bestelstatus kan links genereren voor klantcommunicatie.'
-              : 'Stel NEXT_PUBLIC_APP_URL in om publieke track & trace-links volledig te activeren.'}
+            De bestelstatus gebruikt het eigen subdomein van uw organisatie.
           </div>
         </div>
       </section>

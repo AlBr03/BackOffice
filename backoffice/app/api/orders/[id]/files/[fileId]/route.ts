@@ -25,7 +25,7 @@ export async function GET(_: Request, context: RouteContext) {
     .eq('id', user.id)
     .single()
 
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
   const [{ data: order, error: orderError }, { data: file, error: fileError }] =
     await Promise.all([
       admin

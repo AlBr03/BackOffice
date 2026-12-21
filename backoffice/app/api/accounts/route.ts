@@ -39,41 +39,21 @@ async function requireOfficeLikeUser() {
     }
   }
 
-  return { supabase, userId: user.id, error: null as NextResponse<unknown> | null }
+  return { supabase, userId: user.id, role:profile.role, error: null as NextResponse<unknown> | null }
 }
 
 export async function GET() {
   const { supabase, userId, error } = await requireOfficeLikeUser()
-  const admin = createAdminClient()
   if (error) return error
+  const admin = await createAdminClient()
 
-  const [{ data: stores }, { data: authUsers, error: authError }, { data: profiles }] = await Promise.all([
-    supabase.from('stores').select('id, name').order('name'),
-    admin.auth.admin.listUsers(),
-    supabase.from('profiles').select('id, full_name, role, store_id'),
-  ])
-
-  if (authError) {
-    return NextResponse.json({ error: authError.message }, { status: 400 })
-  }
-
-  const accounts = (authUsers?.users ?? []).map((authUser) => {
-    const matchingProfile = (profiles ?? []).find((item) => item.id === authUser.id)
-
-    return {
-      id: authUser.id,
-      email: authUser.email ?? '',
-      created_at: authUser.created_at,
-      full_name:
-        matchingProfile?.full_name ??
-        (typeof authUser.user_metadata?.full_name === 'string'
-          ? authUser.user_metadata.full_name
-          : ''),
-      role: matchingProfile?.role ?? null,
-      store_id: matchingProfile?.store_id ?? null,
-    }
-  })
-
+  const { data: stores } = await supabase.from('stores').select('id, name').order('name')
+  const { data: profiles, error: profileError } = await supabase.from('profiles').select('id, full_name, role, store_id, created_at')
+  if (profileError) return NextResponse.json({error: 'Accounts niet beschikbaar'}, {status:503})
+  const accounts = (await Promise.all((profiles ?? []).map(async profile => {
+    const { data } = await admin.auth.admin.getUserById(profile.id)
+    return data.user ? { ...profile, email:data.user.email } : null
+  }))).filter(Boolean)
   return NextResponse.json({
     accounts,
     stores: stores ?? [],
@@ -82,7 +62,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { error } = await requireOfficeLikeUser()
+  const { error, role: actorRole } = await requireOfficeLikeUser()
 
   if (error) return error
 
@@ -109,6 +89,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Wachtwoord moet minimaal 8 tekens zijn.' }, { status: 400 })
   }
 
+  if (role === 'admin' && actorRole !== 'admin') return NextResponse.json({error:'Geen toegang'},{status:403})
   if (!ALLOWED_ROLES.has(role)) {
     return NextResponse.json({ error: 'Ongeldige rol.' }, { status: 400 })
   }
@@ -119,7 +100,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Selecteer een winkel voor deze rol.' }, { status: 400 })
   }
 
-  const admin = createAdminClient()
+  const admin = await createAdminClient()
+  if (storeId && !(await admin.from('stores').select('id').eq('id',storeId).single()).data)
+    return NextResponse.json({error:'Onbekende winkel'},{status:400})
   const { data, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
@@ -136,7 +119,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const { error: profileError } = await admin.from('profiles').upsert({
+  const { error: profileError } = await admin.from('profiles').insert({
     id: data.user.id,
     full_name: fullName,
     role,
