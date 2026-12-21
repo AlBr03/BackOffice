@@ -30,7 +30,23 @@ export function tenantOrigin(slug: string) {
   return root === 'localhost' ? 'http://' + slug + '.localhost:' + (process.env.PORT || '3000') : 'https://' + slug + '.' + root
 }
 
+export function isDemoProject() {
+  return process.env.VERCEL_PROJECT_ID === 'prj_3W89q2ad60H8xdXPbQRji4zJDCK5'
+}
+
 export function environmentReady() {
+  if (isDemoProject() && process.env.VERCEL_ENV === 'production') {
+    return process.env.VERCEL_GIT_COMMIT_REF === 'feature/multi-tenant-intertex' &&
+      process.env.INTERTEX_STAGING_URL === 'https://xfivejkyjyqxsdzaygxt.supabase.co' &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL === process.env.INTERTEX_STAGING_URL &&
+      process.env.NEXT_PUBLIC_INTERTEX_ROOT === 'intertex.nl' &&
+      !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+      !!process.env.INTERTEX_STAGING_SERVICE_KEY &&
+      process.env.INTERTEX_PRODUCTION_APPROVED !== 'true' &&
+      process.env.INTERTEX_LIVE_MAIL === 'false' &&
+      process.env.INTERTEX_AUTH_MAIL === 'false' &&
+      process.env.ENABLE_PUBLIC_REGISTRATION === 'false'
+  }
   if (process.env.VERCEL_ENV === 'production') return process.env.INTERTEX_PRODUCTION_APPROVED === 'true'
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   return !!url && url === process.env.INTERTEX_STAGING_URL && !!process.env.INTERTEX_STAGING_SERVICE_KEY &&

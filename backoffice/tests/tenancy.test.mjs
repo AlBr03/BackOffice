@@ -6,6 +6,31 @@ import { load } from './load-ts.mjs'
 const hosts=load('lib/tenant-host.ts')
 const policy=load('lib/mail-policy.ts')
 
+test('hosted demo requires isolated configuration and rejects other tenants and workers',async()=>{
+  const saved=process.env
+  const settings={VERCEL_ENV:'production',VERCEL_PROJECT_ID:'prj_3W89q2ad60H8xdXPbQRji4zJDCK5',
+    VERCEL_GIT_COMMIT_REF:'feature/multi-tenant-intertex',NEXT_PUBLIC_INTERTEX_ROOT:'intertex.nl',
+    INTERTEX_STAGING_URL:'https://xfivejkyjyqxsdzaygxt.supabase.co',NEXT_PUBLIC_SUPABASE_URL:'https://xfivejkyjyqxsdzaygxt.supabase.co',
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'mock',INTERTEX_STAGING_SERVICE_KEY:'demo-only',
+    INTERTEX_LIVE_MAIL:'false',INTERTEX_AUTH_MAIL:'false',ENABLE_PUBLIC_REGISTRATION:'false'}
+  try {
+    process.env={...settings,SUPABASE_SERVICE_ROLE_KEY:'unrelated'}
+    assert.equal(hosts.environmentReady(),true)
+    for(const k of Object.keys(settings)){
+      process.env[k]=''
+      assert.equal(hosts.environmentReady(),false,k)
+      process.env[k]=settings[k]
+    }
+    const system=load('lib/supabase/system.ts',{'server-only':{},'@supabase/supabase-js':{createClient:(_,key)=>key}})
+    assert.equal(system.systemClient(),'demo-only')
+    const {updateSession}=load('lib/supabase/middleware.ts',{'./system':{systemClient:()=>assert.fail('unexpected database access')}})
+    for(const [slug,path] of [['admin','/platform'],['testpartner','/login'],['demo','/api/mail/process'],['demo','/api/reminders/orders']]){
+      const host=slug+'.intertex.nl'
+      assert.equal((await updateSession(new NextRequest('https://'+host+path,{headers:{host}}))).status,404)
+    }
+  } finally {process.env=saved}
+})
+
 test('preview origins are distinct, exact and closed to arbitrary hosts',()=>{
   const saved = process.env
   try {

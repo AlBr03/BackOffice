@@ -324,5 +324,6 @@ async function processPartner() {
 }
 
 export async function GET(request: NextRequest) {
+  if (process.env.INTERTEX_STAGING_URL && process.env.VERCEL_ENV === 'production') return new Response(null,{status:404})
   return POST(request)
 }

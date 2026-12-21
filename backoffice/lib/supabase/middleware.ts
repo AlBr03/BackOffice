@@ -1,4 +1,4 @@
-import { environmentReady, tenantSlug, tenantOrigin } from '@/lib/tenant-host'
+import { environmentReady, tenantSlug, tenantOrigin, isDemoProject } from '@/lib/tenant-host'
 import { systemClient } from './system'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
@@ -8,6 +8,9 @@ export async function updateSession(request: NextRequest) {
   const slug = tenantSlug(request.headers.get('host'))
   const deny = (status: number) => new NextResponse('Geen toegang', {status,headers:{'Cache-Control':'private, no-store'}})
   if (!environmentReady()) return deny(503)
+  if (isDemoProject()) {
+    if (slug !== 'demo' || path.startsWith('/api/mail/') || path.startsWith('/api/reminders/')) return deny(404)
+  }
   if (['/api/reminders/orders','/api/mail/process','/api/mail/webhook'].includes(path)) return NextResponse.next()
   if (!slug) return deny(404)
   if (slug === 'www') {
@@ -25,7 +28,12 @@ export async function updateSession(request: NextRequest) {
   if (!login && platform !== adminRoute) return deny(404)
   const db = systemClient()
   const partner = platform ? null : (await db.from('partners').select('id').eq('subdomain',slug).eq('active',true).maybeSingle()).data
-  if (!platform && !partner) return deny(404)
+  if (!platform && !partner) {
+    if (isDemoProject() && path === '/') {
+      return new NextResponse('Intertex demo is nog niet geactiveerd.', {status:503,headers:{'Cache-Control':'private, no-store'}})
+    }
+    return deny(404)
+  }
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
