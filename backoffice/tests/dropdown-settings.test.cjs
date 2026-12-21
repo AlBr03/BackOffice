@@ -14,6 +14,7 @@ function load(relative, mocks = {}, cache = new Map()) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
   const resolve = (name) => {
+    if (name === 'server-only') return {}
     if (name in mocks) return mocks[name]
     const target = name.startsWith('@/') ? name.slice(2) : name.startsWith('.') ? path.relative(path.resolve(__dirname, '..'), path.resolve(path.dirname(filename), name)) : null
     return target ? load(`${target}.ts`, mocks, cache) : require(name)
