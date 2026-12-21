@@ -249,9 +249,32 @@ test('order creation renders configured store defaults, supplier choices and man
   const { DropdownProvider } = load('components/dropdown-provider.tsx', mocks, cache)
   const { OrderForm } = load('components/order-form.tsx', mocks, cache)
   const html = renderToStaticMarkup(createElement(BusinessProvider, { business: settings, personal: personalDefaults() }, createElement(DropdownProvider, { settings: dropdownDefaults(), canManage: false }, createElement(OrderForm, { role: 'store', storeId, stores: [{ id: storeId, name: 'Winkel' }] }))))
+  assert.equal(html.match(/role="combobox"/g)?.length, 4)
   assert.match(html, /value="Teamwear"/)
   assert.match(html, /value="store_manager" selected=""/)
-  assert.match(html, /placeholder="E-mailadres klant"[^>]*required=""/)
+  assert.match(html, /placeholder="E-mailadressen klant"[^>]*required=""/)
+})
+
+test('edit order keeps all four saved values and multi-address email validation', () => {
+  const cache = new Map()
+  const mocks = { 'next/navigation': { useRouter: () => ({}) }, '@/lib/supabase/client': { createClient: () => ({}) } }
+  const { OrderEditForm } = load('components/order-edit-form.tsx', mocks, cache)
+  const { DropdownProvider } = load('components/dropdown-provider.tsx', mocks, cache)
+  const { BusinessProvider } = load('components/business-provider.tsx', mocks, cache)
+  const order = {
+    store_id: storeId, club_name: 'Local Club', accepted_by: 'Example Staff',
+    supplier: 'Local Supplier', customer_email: 'one@example.nl,two@example.nl',
+    product_description: 'Shirt', quantity: 1, has_print: false,
+  }
+  const html = renderToStaticMarkup(createElement(BusinessProvider, { business: defaults(), personal: personalDefaults() },
+    createElement(DropdownProvider, { settings: dropdownDefaults(), canManage: false },
+      createElement(OrderEditForm, { role: 'store', stores: [], order }))))
+  const inputs = html.match(/<input[^>]*role="combobox"[^>]*>/g)
+  assert.equal(inputs.length, 4)
+  for (const value of [order.club_name, order.customer_email, order.accepted_by, order.supplier]) {
+    assert.ok(inputs.some(input => input.includes('value="' + value + '"')))
+  }
+  assert.ok(inputs.some(input => input.includes('type="email"') && input.includes('multiple=""')))
 })
 
 test('dashboard columns follow personal choices while store-role restrictions remain intact', () => {

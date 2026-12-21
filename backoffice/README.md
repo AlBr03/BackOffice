@@ -102,3 +102,31 @@ De tests gebruiken database- en mailmocks; controleer na het uitvoeren van de mi
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Order autocomplete
+
+Before releasing the forms, run the complete
+[suggestions migration](supabase/migrations/20261221120000_order_suggestions.sql)
+once in the target project's Supabase SQL Editor as the database owner, after
+the existing RLS and order-manager migrations. Test on staging first. The four
+GIN indexes use pg_trgm and can block writes during creation, so schedule a
+quiet period for a large orders table. No backfill or new secrets are needed.
+
+The authenticated order_suggestions RPC searches orders allowed by both RLS
+and app_private.can_select_order, across all statuses. It ranks prefixes first,
+then distinct order count and latest order creation date, with an alphabetical
+tie-break. A supplier default still comes from business settings. The separate
+print supplier keeps its configured choices.
+
+Run from the backoffice directory with Node 24. The optional integration checks
+use temporary test packages and synthetic data. Install @electric-sql/pglite
+0.6.3 and playwright in a separate directory with npm install --prefix, set
+NODE_PATH to that directory's node_modules, and install Chromium via Playwright
+or set CHROMIUM_PATH to an installed Chromium executable.
+
+    node --test tests/order-suggestions.integration.mjs
+    node --test tests/autocomplete.browser.mjs
+    node --test tests/*.test.mjs
+
+The browser test mocks the RPC. The database test runs the real migration and
+repository permission functions in an isolated PostgreSQL instance.

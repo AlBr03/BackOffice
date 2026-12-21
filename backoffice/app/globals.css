@@ -798,3 +798,39 @@ td {
   .production-overview thead { display: table-header-group; }
   .production-overview tr { break-inside: avoid; }
 }
+
+.suggestion-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.order-suggestions {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  z-index: 1000;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--popover-background);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(8 45 120 / 15%);
+}
+
+.order-suggestions [role="option"] {
+  cursor: pointer;
+  padding: 12px 10px;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+
+.order-suggestions [role="option"]:hover,
+.order-suggestions [aria-selected="true"] {
+  background: var(--intersport-blue);
+  color: white;
+}

@@ -4,6 +4,7 @@ import { CopyArticleCodeButton } from '@/components/copy-article-code-button'
 import { PersonalisationEditor } from '@/components/personalisation-editor'
 import { personalisationError, type Personalisation } from '@/lib/personalisation'
 
+import { AutocompleteInput } from '@/components/autocomplete-input'
 import { SupplierField } from '@/components/supplier-field'
 import { useBusinessSettings } from '@/components/business-provider'
 import { orderDefaults, defaultSupplierName, missingRequiredFields, FIELD_NAMES } from '@/lib/business-settings'
@@ -289,16 +290,18 @@ export function OrderForm({
         ) : null}
 
         <div className="ui-grid-two">
-          <input
+          <AutocompleteInput
+            field="club_name"
             value={clubName}
-            onChange={(e) => setClubName(e.target.value)}
+            onChange={setClubName}
             placeholder="Naam klant / vereniging"
             required
           />
           <div>
-          <input
+          <AutocompleteInput
+            field="customer_email"
             value={customerEmail}
-            onChange={(e) => setCustomerEmail(e.target.value)}
+            onChange={setCustomerEmail}
             placeholder="E-mailadressen klant"
             aria-label="E-mailadressen klant"
             aria-describedby="customer-email-help"
@@ -310,9 +313,10 @@ export function OrderForm({
         </div>
 
         <div className="ui-grid-two">
-          <input
+          <AutocompleteInput
+            field="accepted_by"
             value={acceptedBy}
-            onChange={(e) => setAcceptedBy(e.target.value)}
+            onChange={setAcceptedBy}
             placeholder="Aangenomen door medewerker"
            required={business.required.create.includes('accepted_by')} />
           <div />
@@ -466,7 +470,7 @@ export function OrderForm({
             aria-label="Bestellen door"
            />
 
-          <SupplierField kind="article" value={supplier} onChange={setSupplier} required={business.required.create.includes('supplier')} />
+          <AutocompleteInput field="supplier" placeholder="Leverancier" aria-label="Artikelleverancier" value={supplier} onChange={setSupplier} required={business.required.create.includes('supplier')} />
         </div>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
