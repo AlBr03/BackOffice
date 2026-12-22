@@ -18,6 +18,7 @@ type DashboardPageProps = {
     print_status?: string
     print?: string
     store?: string
+    backorders?: string
     q?: string
     page?: string
     sort?: string
@@ -88,6 +89,9 @@ export default async function DashboardPage({
       order_number,
       club_name,
       product_description,
+      partial_ready,
+      order_items(product,product_code,size,quantity,backorder_quantity,backorder_date),
+      pending:order_items(),
       quantity,
       article_status,
       print_status,
@@ -103,6 +107,10 @@ export default async function DashboardPage({
     )
     .order(selectedSort === 'customer' ? 'club_name' : selectedSort === 'number' ? 'order_number' : 'created_at', { ascending: selectedSort !== 'newest' })
     .order('id', { ascending: true })
+
+  if (params.backorders === '1') {
+    query = query.gt('pending.backorder_quantity', 0).not('pending', 'is', null)
+  }
 
   if (profile?.role === 'print') {
     query = query.eq('has_print', true)
@@ -145,6 +153,7 @@ export default async function DashboardPage({
   function getPageHref(page: number) {
     const nextParams = new URLSearchParams()
 
+    if (params.backorders === '1') nextParams.set('backorders','1')
     if (searchQuery) nextParams.set('q', searchQuery)
     nextParams.set('article_status', selectedArticleStatus)
     nextParams.set('print', selectedPrint)
@@ -249,6 +258,10 @@ export default async function DashboardPage({
           <label className="ui-label">Sortering<select name="sort" defaultValue={selectedSort}>{Object.entries(SORT_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
 
           <div className="ui-actions">
+            <label style={{display:'flex',gap:8,alignItems:'center'}}>
+              <input style={{width:'auto'}} type="checkbox" name="backorders" value="1" defaultChecked={params.backorders==='1'} />
+              Naleveringen
+            </label>
             <button type="submit">Filteren</button>
             <Link href="/dashboard?article_status=&amp;print_status=&amp;print=" className="ui-link-button">
               Wissen

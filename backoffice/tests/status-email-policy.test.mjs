@@ -8,6 +8,11 @@ const mail = load('lib/order-notifications.ts', {
   '@/lib/send-business-mail': { sendBusinessMail: async (event, order, message) => { sent.push({ event, message }); return { skipped: false } } },
 })
 const initial = { order_number: '100001', customer_email: 'customer@example.invalid', club_name: 'Club', article_status: 'ordered', print_status: 'logos_ordered', has_print: true, store_id: 'store-a', id: 'order-id' }
+test('no full pickup notification while any size is outstanding',()=>{
+  const ready={...initial,article_status:'at_location',print_status:'completed'}
+  assert.equal(mail.shouldSendOrderReadyForPickupEmail({...ready,order_items:[{}, {backorder_quantity:2}]}),false)
+  assert.equal(mail.shouldSendOrderReadyForPickupEmail({...ready,order_items:[{backorder_quantity:0}]}),true)
+})
 test('arrival changes suppress generic customer mail but preserve pickup and completion', async () => {
   sent.length = 0
   const articles = { ...initial, article_status: 'at_location' }

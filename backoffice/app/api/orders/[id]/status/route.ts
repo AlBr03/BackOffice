@@ -1,3 +1,4 @@
+import { completionWarning } from '@/lib/backorders'
 import { loadDropdownSettings } from '@/lib/dropdown-settings-server'
 import { hasArrivalChange } from '@/lib/status-email-policy'
 import { notifyInternalArrival } from '@/lib/internal-arrival-notifications'
@@ -98,6 +99,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         name
       ),
       order_items (
+        backorder_quantity,
         product,
         quantity,
         product_code,
@@ -130,6 +132,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const { settings: dropdownSettings } = await loadDropdownSettings()
   const { settings: business } = await loadBusinessSettings()
+  if (nextArticleStatus === 'completed' && order.order_items?.some(item=>item.backorder_quantity>0)) {
+    return NextResponse.json({error:completionWarning},{status:409})
+  }
   const missing = [
     ...(nextArticleStatus !== order.article_status ? missingRequiredFields(business, order, `article:${nextArticleStatus}` as typeof TRANSITIONS[number]) : []),
     ...(nextPrintStatus && nextPrintStatus !== order.print_status ? missingRequiredFields(business, order, `print:${nextPrintStatus}` as typeof TRANSITIONS[number]) : []),

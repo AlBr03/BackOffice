@@ -1,6 +1,8 @@
+import {backorderFields, type Backorder} from './backorders'
 import type { Personalisation } from './personalisation'
 
-export type ProductLine = {
+export type ProductLine = Backorder & {
+  id?: string
   supplierAvailableDate?: string
   personalisation?: Personalisation | null
   product: string
@@ -91,6 +93,8 @@ export function serializeProductLines(lines: ProductLine[]) {
 
 export function normalizeProductLine(line: ProductLine): ProductLine {
   return {
+    ...backorderFields(line),
+    id: line.id,
     personalisation: line.personalisation,
     supplierAvailableDate: line.supplierAvailableDate?.trim() ?? '',
     product: line.product.trim(),

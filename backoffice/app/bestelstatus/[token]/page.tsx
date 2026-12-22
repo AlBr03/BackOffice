@@ -1,3 +1,4 @@
+import { Backorders } from '@/components/backorders'
 import { OrderConversation } from '@/components/order-conversation'
 import { PersonalisationTable } from '@/components/personalisation-table'
 import type { Personalisation } from '@/lib/personalisation'
@@ -110,7 +111,10 @@ const ORDER_TRACKING_SELECT = `
   stores (
     name
   ),
+  partial_ready,
   order_items (
+    backorder_quantity,
+    backorder_date,
     product,
     quantity,
     product_code,
@@ -152,7 +156,10 @@ const ORDER_TRACKING_SELECT_WITHOUT_PRINT_PROOF = `
   stores (
     name
   ),
+  partial_ready,
   order_items (
+    backorder_quantity,
+    backorder_date,
     product,
     quantity,
     product_code,
@@ -444,6 +451,7 @@ export default async function OrderTrackingPage({ params }: PageProps) {
             >
               <div>
                 <h2 style={{ margin: 0, color: 'var(--heading-color)', fontSize: 28 }}>Voortgang</h2>
+                <Backorders items={order.order_items} ready={order.partial_ready} />
                 <p style={{ margin: '6px 0 0 0', color: 'var(--text-soft)' }}>
                   Artikelen en printwerk worden apart bijgehouden voor extra duidelijkheid.
                 </p>

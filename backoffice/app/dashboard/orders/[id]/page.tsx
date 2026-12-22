@@ -1,3 +1,4 @@
+import { Backorders } from '@/components/backorders'
 import { OrderConversation } from '@/components/order-conversation'
 import { ProductionOverview } from '@/components/production-overview'
 import { Fragment } from 'react'
@@ -78,7 +79,11 @@ const ORDER_DETAIL_SELECT = `
   created_at,
   updated_at,
   store_id,
+  partial_ready,
   order_items (
+    backorder_quantity,
+    backorder_date,
+    backorder_note,
     product,
     quantity,
     product_code,
@@ -124,7 +129,11 @@ const ORDER_DETAIL_SELECT_WITHOUT_PRINT_PROOF = `
   created_at,
   updated_at,
   store_id,
+  partial_ready,
   order_items (
+    backorder_quantity,
+    backorder_date,
+    backorder_note,
     product,
     quantity,
     product_code,
@@ -162,7 +171,11 @@ const ORDER_DETAIL_SELECT_LEGACY = `
   created_at,
   updated_at,
   store_id,
+  partial_ready,
   order_items (
+    backorder_quantity,
+    backorder_date,
+    backorder_note,
     product,
     quantity,
     product_code,
@@ -646,6 +659,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
                 Producten
               </h2>
 
+              <Backorders internal items={order.order_items} ready={order.partial_ready} />
               <div className="ui-products-scroll">
                 <table className="ui-products-table">
                   <caption className="ui-visually-hidden">Bestelde producten</caption>
@@ -881,6 +895,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
               </h2>
 
               <StatusForm
+                hasBackorders={order.order_items?.some(item=>item.backorder_quantity>0)}
                 orderId={order.id}
                 currentArticleStatus={order.article_status}
                 currentPrintStatus={order.print_status}

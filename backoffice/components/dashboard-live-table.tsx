@@ -1,5 +1,6 @@
 'use client'
 
+import { Backorders } from './backorders'
 import { useBusinessSettings } from '@/components/business-provider'
 import type { ColumnKey } from '@/lib/business-settings'
 
@@ -22,7 +23,10 @@ type OrderRow = {
   quantity: number
   article_status?: string | null
   print_status?: string | null
+  partial_ready?: boolean
   order_items?: {
+    backorder_quantity?: number
+    backorder_date?: string | null
     product: string
     quantity: number
     product_code: string | null
@@ -112,6 +116,7 @@ export function DashboardLiveTable({
                     <Link href={`/dashboard/orders/${order.id}`}>
                       {order.order_number}
                     </Link>
+                    <Backorders compact items={order.order_items} ready={order.partial_ready} />
                   </td>
                   {showColumn('store') ? (
                     <td>{getStoreName(order.stores)}</td>

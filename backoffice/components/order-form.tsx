@@ -1,5 +1,8 @@
 'use client'
 
+import { BackorderEditor, PartialReady } from '@/components/backorder-editor'
+import { backorderError, backorderFields, backorderSummary } from '@/lib/backorders'
+
 import { CopyArticleCodeButton } from '@/components/copy-article-code-button'
 import { PersonalisationEditor } from '@/components/personalisation-editor'
 import { personalisationError, type Personalisation } from '@/lib/personalisation'
@@ -60,6 +63,7 @@ export function OrderForm({
   const [expectedArticleDeliveryDate, setExpectedArticleDeliveryDate] = useState('')
   const [articleDeliveryReminderDaysBefore, setArticleDeliveryReminderDaysBefore] = useState(defaults.reminderDays)
   const [printSupplier, setPrintSupplier] = useState(defaultSupplierName(business, defaults.printSupplier))
+  const [partialReady,setPartialReady] = useState(false)
   const [productLines, setProductLines] = useState([createEmptyProductLine()])
   const [printInstructions, setPrintInstructions] = useState('')
   const [hasPrint, setHasPrint] = useState(false)
@@ -116,7 +120,7 @@ export function OrderForm({
   function duplicateProductLine(index: number) {
     setProductLines((currentLines) =>
       currentLines.flatMap((line, lineIndex) =>
-        lineIndex === index ? [line, { ...line }] : [line]
+        lineIndex === index ? [line, { ...line, id: undefined, ...backorderFields({}) }] : [line]
       )
     )
   }
@@ -152,9 +156,10 @@ export function OrderForm({
       data: { user },
     } = await supabase.auth.getUser()
 
-    const printError = productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
+    const printError = backorderError(productLines) ?? productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
     if (printError) { setError(printError); submitLockRef.current = false; setIsSubmitting(false); return }
     const normalizedProductLines = normalizeProductLines(productLines)
+    const {open,available} = backorderSummary(normalizedProductLines)
     const productDescription = serializeProductLines(normalizedProductLines)
 
     if (!productDescription) {
@@ -164,9 +169,8 @@ export function OrderForm({
       return
     }
 
-    const { data: insertedOrder, error: insertError } = await supabase
-      .from('orders')
-      .insert({
+    const { data: orderId, error: insertError } = await supabase.rpc('create_order_with_items', {
+      p_order: {
         store_id: selectedStoreId,
         club_name: clubName,
         accepted_by: acceptedBy || null,
@@ -186,6 +190,7 @@ export function OrderForm({
         product_description: productDescription,
         print_instructions: hasPrint ? printInstructions || null : null,
         quantity: getTotalQuantity(normalizedProductLines),
+        partial_ready: partialReady && open > 0 && available > 0,
         has_print: hasPrint,
         article_status: 'new',
         print_status: getInitialPrintStatus(hasPrint),
@@ -193,11 +198,18 @@ export function OrderForm({
         deadline: deadline || null,
         delivery_date: deliveryDate || null,
         notes: notes.trim() || null,
-      })
-      .select('id')
-      .single()
-
-    if (insertError || !insertedOrder) {
+      },
+      p_items: normalizedProductLines.map((line) => ({
+          ...backorderFields(line),
+          product: line.product,
+          quantity: line.quantity,
+          product_code: line.productCode || null,
+          size: line.size || null,
+          supplier_available_date: line.supplierAvailableDate || null,
+          personalisation: line.personalisation ?? null,
+        })),
+    })
+    if (insertError || !orderId) {
       setError(insertError?.message ?? 'De order kon niet worden opgeslagen.')
       submitLockRef.current = false
       setIsSubmitting(false)
@@ -208,33 +220,13 @@ export function OrderForm({
       ? 'Order aangemaakt met printwerk'
       : 'Order aangemaakt'
 
-    const [{ error: itemsError }, { error: activityError }] = await Promise.all([
-      supabase.from('order_items').insert(
-        normalizedProductLines.map((line) => ({
-          order_id: insertedOrder.id,
-          product: line.product,
-          quantity: line.quantity,
-          product_code: line.productCode || null,
-          size: line.size || null,
-          supplier_available_date: line.supplierAvailableDate || null,
-          personalisation: line.personalisation ?? null,
-        }))
-      ),
-      supabase.from('order_activity_log').insert({
-        order_id: insertedOrder.id,
+    const { error: activityError } = await supabase.from('order_activity_log').insert({
+        order_id: orderId,
         action_type: 'created',
         description: activityDescription,
         new_status: 'new',
         performed_by: user?.id ?? null,
-      }),
-    ])
-
-    if (itemsError) {
-      setError(itemsError.message)
-      submitLockRef.current = false
-      setIsSubmitting(false)
-      return
-    }
+      })
 
     if (activityError) {
       setError(activityError.message)
@@ -243,7 +235,7 @@ export function OrderForm({
       return
     }
 
-    fetch(`/api/orders/${insertedOrder.id}/notify`, {
+    fetch(`/api/orders/${orderId}/notify`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -254,7 +246,7 @@ export function OrderForm({
       console.error('Ordermail kon niet worden verstuurd', notificationError)
     })
 
-    router.push(`/dashboard/orders/${insertedOrder.id}`)
+    router.push(`/dashboard/orders/${orderId}`)
     router.refresh()
   }
 
@@ -451,9 +443,11 @@ export function OrderForm({
             <input type="date" value={line.supplierAvailableDate ?? ''} onChange={e => updateProductLine(index, 'supplierAvailableDate', e.target.value)} />
             <small>Optioneel per artikel. Dit is geen bevestigde leverdatum bij de winkel.</small>
           </label>
+          <BackorderEditor line={line} onChange={patch=>setProductLines(lines=>lines.map((item,i)=>i===index?{...item,...patch}:item))} />
           <PersonalisationEditor value={line.personalisation} size={line.size} quantity={line.quantity} onChange={value => updatePersonalisation(index, value)} />
           </div>
         ))}
+        <PartialReady lines={productLines} ready={partialReady} onChange={setPartialReady} />
         <div className="ui-product-total" aria-live="polite">
           <span>Totaal aantal artikelen</span>
           <strong>{productLines.reduce((sum, line) => sum + (Number.isFinite(line.quantity) && line.quantity > 0 ? line.quantity : 0), 0)} stuks</strong>
