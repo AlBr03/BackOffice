@@ -9,7 +9,7 @@ export async function updateSession(request: NextRequest) {
   const deny = (status: number) => new NextResponse('Geen toegang', {status,headers:{'Cache-Control':'private, no-store'}})
   if (!environmentReady()) return deny(503)
   if (isDemoProject()) {
-    if (slug !== 'demo' || path.startsWith('/api/mail/') || path.startsWith('/api/reminders/')) return deny(404)
+    if ((slug !== 'demo' && slug !== 'testpartner') || path.startsWith('/api/mail/') || path.startsWith('/api/reminders/')) return deny(404)
   }
   if (['/api/reminders/orders','/api/mail/process','/api/mail/webhook'].includes(path)) return NextResponse.next()
   if (!slug) return deny(404)

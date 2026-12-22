@@ -16,6 +16,10 @@ test('hosted demo requires isolated configuration and rejects other tenants and 
   try {
     process.env={...settings,SUPABASE_SERVICE_ROLE_KEY:'unrelated'}
     assert.equal(hosts.environmentReady(),true)
+    assert.equal(hosts.tenantSlug('demo.intertex.nl'),'demo')
+    assert.equal(hosts.tenantSlug('testpartner.intertex.nl'),null)
+    assert.equal(hosts.tenantSlug('backoffice-demo-one.vercel.app'),'testpartner')
+    assert.equal(hosts.tenantOrigin('testpartner'),'https://backoffice-demo-one.vercel.app')
     for(const k of Object.keys(settings)){
       process.env[k]=''
       assert.equal(hosts.environmentReady(),false,k)
@@ -27,6 +31,36 @@ test('hosted demo requires isolated configuration and rejects other tenants and 
     for(const [slug,path] of [['admin','/platform'],['testpartner','/login'],['demo','/api/mail/process'],['demo','/api/reminders/orders']]){
       const host=slug+'.intertex.nl'
       assert.equal((await updateSession(new NextRequest('https://'+host+path,{headers:{host}}))).status,404)
+    }
+  } finally {process.env=saved}
+})
+
+test('second demo host is isolated in browser and authenticated middleware',async()=>{
+  const saved=process.env
+  const second='backoffice-demo-one.vercel.app'
+  try {
+    process.env={}
+    assert.equal(hosts.tenantSlug(second),null)
+    process.env={NEXT_PUBLIC_HOSTED_DEMO:'true'}
+    assert.equal(hosts.tenantSlug(second),'testpartner')
+    assert.equal(hosts.tenantSlug(second+'.example.test'),null)
+    let user='demo'
+    const db={from(table){
+      const filters={}
+      return {select(){return this},eq(k,v){filters[k]=v;return this},async maybeSingle(){
+        return {data:table==='partners'?{id:filters.subdomain}:filters.partner_id===filters.user_id?{active:true}:null}
+      }}
+    }}
+    const {updateSession}=load('lib/supabase/middleware.ts',{
+      '@/lib/tenant-host':{...hosts,isDemoProject:()=>true,environmentReady:()=>true},
+      './system':{systemClient:()=>db},
+      '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>({data:{user:{id:user}}})}})}
+    })
+    for (user of ['demo','testpartner']) {
+      for (const host of ['demo.intertex.nl',second]) {
+        const request=new NextRequest('https://'+host+'/dashboard',{headers:{host,'x-intertex-partner':user}})
+        assert.equal((await updateSession(request)).status,user===hosts.tenantSlug(host)?200:403)
+      }
     }
   } finally {process.env=saved}
 })

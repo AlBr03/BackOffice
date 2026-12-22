@@ -1,3 +1,10 @@
+const testPartnerHost = 'backoffice-demo-one.vercel.app'
+
+function hostedDemo() {
+  return process.env.NEXT_PUBLIC_HOSTED_DEMO === 'true' ||
+    (isDemoProject() && process.env.VERCEL_ENV === 'production')
+}
+
 function previewHost(slug: string) {
   const demo = process.env.NEXT_PUBLIC_DEMO_HOST
   const test = process.env.NEXT_PUBLIC_TESTPARTNER_HOST
@@ -10,6 +17,10 @@ export function tenantSlug(host: string | null, root = process.env.NEXT_PUBLIC_I
   if (!host || !/^[a-z0-9.-]+(:[0-9]+)?$/i.test(host)) return null
   const domain = root.toLowerCase()
   const value = host.toLowerCase()
+  if (hostedDemo() && domain === 'intertex.nl') {
+    if (value === testPartnerHost) return 'testpartner'
+    if (value !== 'demo.intertex.nl') return null
+  }
   if (domain === 'intertex-preview.invalid') {
     return ['demo', 'testpartner'].find(slug => previewHost(slug) === value) ?? null
   }
@@ -22,6 +33,7 @@ export function tenantSlug(host: string | null, root = process.env.NEXT_PUBLIC_I
 
 export function tenantOrigin(slug: string) {
   const root = process.env.NEXT_PUBLIC_INTERTEX_ROOT || 'intertex.nl'
+  if (hostedDemo() && slug === 'testpartner') return 'https://' + testPartnerHost
   if (root === 'intertex-preview.invalid') {
     const host = previewHost(slug)
     if (!host) throw new Error('Unknown preview partner')

@@ -21,7 +21,10 @@ const nextConfig: NextConfig = {
   env: demoPreview ? {
     NEXT_PUBLIC_DEMO_HOST: process.env.VERCEL_BRANCH_URL!,
     NEXT_PUBLIC_TESTPARTNER_HOST: process.env.VERCEL_URL!,
-  } : {},
+  } : {
+    NEXT_PUBLIC_HOSTED_DEMO: process.env.VERCEL_PROJECT_ID === 'prj_3W89q2ad60H8xdXPbQRji4zJDCK5' &&
+      process.env.VERCEL_ENV === 'production' ? 'true' : 'false',
+  },
 };
 
 export default nextConfig;
