@@ -103,6 +103,20 @@ test('real proxy handler refuses foreign dashboard, API, file, public tracking a
   })
   const visit=(name,path)=>updateSession(new NextRequest('https://'+name+'.intertex.nl'+path,
     {headers:{host:name+'.intertex.nl','x-intertex-partner':'demo','x-forwarded-host':'demo.intertex.nl'}}))
+  const navigate=(path,mode)=>updateSession(new NextRequest('https://testpartner.intertex.nl'+path,
+    {headers:{host:'testpartner.intertex.nl',accept:'text/html,application/xhtml+xml',cookie:'ui-mode='+mode}}))
+  for (const mode of ['light','dark']) {
+    const denied=await navigate('/dashboard',mode)
+    assert.equal(denied.status,403)
+    assert.match(denied.headers.get('content-type'),/text\/html/)
+    assert.match(denied.headers.get('cache-control'),/no-store/)
+    const html=await denied.text()
+    assert.ok(html.includes('<body class="'+mode+' '))
+    assert.match(html,/Geen toegang/)
+    assert.ok(html.includes('href="/login"'))
+    assert.ok(!html.includes('testpartner'))
+  }
+  assert.equal(await (await navigate('/api/accounts','dark')).text(),'Geen toegang')
   for(const path of ['/dashboard','/api/orders/x/status','/api/orders/x/files/y','/api/accounts','/api/settings/business','/bestelstatus/token']) {
     assert.equal((await visit('testpartner',path)).status,403)
     const ok=await visit('demo',path)

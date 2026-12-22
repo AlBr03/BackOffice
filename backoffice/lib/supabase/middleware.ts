@@ -1,5 +1,6 @@
 import { environmentReady, tenantSlug, tenantOrigin, isDemoProject } from '@/lib/tenant-host'
 import { systemClient } from './system'
+import { accessDeniedPage } from '@/lib/access-denied'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -71,6 +72,19 @@ export async function updateSession(request: NextRequest) {
         await supabase.auth.signOut({scope:'local'})
         response.headers.set('Cache-Control','no-store')
         return response
+      }
+      if (request.method === 'GET' && !path.startsWith('/api/') &&
+          request.headers.get('accept')?.includes('text/html')) {
+        return new NextResponse(accessDeniedPage(request.cookies.get('ui-mode')?.value === 'dark'), {
+          status: 403,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'private, no-store',
+            'X-Robots-Tag': 'noindex',
+            'Referrer-Policy': 'no-referrer',
+            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+          },
+        })
       }
       return deny(403)
     }
