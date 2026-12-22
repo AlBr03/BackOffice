@@ -1,4 +1,5 @@
 import { Backorders } from '@/components/backorders'
+import { PrintBackorder } from '@/components/print-backorder'
 import { OrderConversation } from '@/components/order-conversation'
 import { ProductionOverview } from '@/components/production-overview'
 import { Fragment } from 'react'
@@ -81,6 +82,7 @@ const ORDER_DETAIL_SELECT = `
   store_id,
   partial_ready,
   order_items (
+    id,
     backorder_quantity,
     backorder_date,
     backorder_note,
@@ -131,6 +133,7 @@ const ORDER_DETAIL_SELECT_WITHOUT_PRINT_PROOF = `
   store_id,
   partial_ready,
   order_items (
+    id,
     backorder_quantity,
     backorder_date,
     backorder_note,
@@ -173,6 +176,7 @@ const ORDER_DETAIL_SELECT_LEGACY = `
   store_id,
   partial_ready,
   order_items (
+    id,
     backorder_quantity,
     backorder_date,
     backorder_note,
@@ -523,6 +527,10 @@ export default async function OrderDetailPage({ params }: PageProps) {
   const trackingUrl = getPublicOrderTrackingUrl(order.tracking_token)
   const productLines = sortProductLines(order.order_items?.length
     ? order.order_items.map((item) => ({
+        id: item.id,
+        backorder_quantity: item.backorder_quantity,
+        backorder_date: item.backorder_date,
+        backorder_note: item.backorder_note,
         product: item.product,
         quantity: item.quantity,
         productCode: item.product_code ?? '',
@@ -676,6 +684,9 @@ export default async function OrderDetailPage({ params }: PageProps) {
                         <tr className="ui-product-extra"><td colSpan={4}>
                           <div className="ui-text-muted">Verwacht beschikbaar bij leverancier: {line.supplierAvailableDate ? formatDate(line.supplierAvailableDate) : 'Nog niet bekend'}</div>
                           <PersonalisationTable value={line.personalisation} size={line.size} quantity={line.quantity} />
+                          {profile?.role === 'print' && order.has_print && order.status !== 'completed' &&
+                            order.article_status !== 'completed' && line.id &&
+                            <PrintBackorder key={line.id} orderId={order.id} itemId={line.id} line={line} />}
                         </td></tr>
                       </Fragment>
                     ))}

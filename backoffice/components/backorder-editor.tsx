@@ -4,7 +4,7 @@ import {useState} from 'react'
 import {backorderFields, backorderSummary, receive, type Backorder} from '@/lib/backorders'
 import type {ProductLine} from '@/lib/order-fields'
 
-export function BackorderEditor({line, onChange}: {line:ProductLine; onChange:(value:Backorder)=>void}) {
+export function BackorderEditor({line, onChange, standalone=false}: {line:ProductLine; onChange:(value:Backorder)=>void; standalone?:boolean}) {
   const [delivery,setDelivery] = useState('')
   const open = line.backorder_quantity ?? 0
   const received = receive(line,Number(delivery))
@@ -36,7 +36,7 @@ export function BackorderEditor({line, onChange}: {line:ProductLine; onChange:(v
             <button type="button" onClick={()=>update(backorderFields({}))}>Alles ontvangen</button>
             <button type="button" className="ui-link-button" onClick={()=>update(backorderFields({}))}>Nalevering verwijderen</button>
           </div>
-          <small>Sla de order op om de wijzigingen te bewaren.</small>
+          <small>{standalone ? 'Klik op Nalevering opslaan om de wijzigingen te bewaren.' : 'Sla de order op om de wijzigingen te bewaren.'}</small>
         </div>
       </fieldset>}
   </div>
