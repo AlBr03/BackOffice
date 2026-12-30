@@ -10,7 +10,7 @@ export function LogoutButton() {
   async function onLogout() {
     setIsLoggingOut(true)
 
-    const { error } = await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut({scope:'local'})
 
     if (error) {
       console.error('Uitloggen mislukt', error)

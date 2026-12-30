@@ -1,3 +1,6 @@
+import Link from 'next/link'
+import {requestSlug} from '@/lib/tenant'
+import {LogoutButton} from '@/components/logout-button'
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -42,6 +45,15 @@ export default async function RootLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
+  if(await requestSlug()==='admin') return <html lang="nl" className={geistSans.variable}>
+    <body className={uiTheme+' app-shell '+(cookieStore.get('ui-mode')?.value==='dark'?'mode-dark':'mode-light')}>
+      <header className="app-header"><div className="app-header__inner">
+        <Link className="app-brand" href="/platform">Intertex ? Platformbeheer</Link>
+        {user && <LogoutButton/>}
+      </div></header>
+      <main className="app-main">{children}</main>
+    </body>
+  </html>
   const { data: profile } = user
     ? await supabase.from("profiles").select("role").eq("id", user.id).single()
     : { data: null };

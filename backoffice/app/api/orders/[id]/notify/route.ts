@@ -72,6 +72,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         name
       ),
       order_items (
+        backorder_quantity,
         product,
         quantity,
         product_code,

@@ -6,13 +6,20 @@ import { currentPartner, platformActor, requestSlug } from '@/lib/tenant'
 import { systemClient } from '@/lib/supabase/system'
 import { createClient } from '@/lib/supabase/server'
 import { address, addresses } from '@/lib/mail-policy'
-import { verifyDomain } from '@/lib/resend'
-import { tenantSlug } from '@/lib/tenant-host'
+import { headers } from 'next/headers'
+import { partnerSlug } from '@/lib/platform'
+import { provisionAdmin } from '@/lib/platform-server'
+import { approvedSender } from '@/lib/mail-policy'
+import { deliver, verifyDomain } from '@/lib/resend'
+import { tenantOrigin } from '@/lib/tenant-host'
 
 export async function administer(form: FormData) {
   const field = (name:string) => String(form.get(name) || '').trim()
   const operation = field('action')
-  const platform = await requestSlug() === 'admin'
+  const slug=await requestSlug()
+  if(!slug || (await headers()).get('origin')!==tenantOrigin(slug)) throw new Error('Geen toegang')
+  const platform = slug === 'admin'
+  if(!['create','update','store','admin','access','recipients','sender','invite','retry','resend','cancel','activate','deactivate','domain','test','sending'].includes(operation)) throw new Error('Ongeldige actie')
   let partnerId = field('partner')
   let actor
   if (platform) actor = await platformActor()
@@ -27,30 +34,71 @@ export async function administer(form: FormData) {
   if (!actor) throw new Error('Geen toegang')
   const db=systemClient()
   const path = platform ? '/platform' : '/dashboard/settings/mail'
-  const audit = await db.from('platform_audit').insert({actor,partner_id:partnerId || null,action:'request:'+operation.slice(0,40)})
+  if(operation==='create') partnerId=''
+  const metadata = {active:form.has('active'),target:['access','admin'].includes(operation) && /^[a-f0-9-]{36}$/i.test(field('user')) ? field('user') : undefined}
+  const audit = await db.from('platform_audit').insert({actor,metadata,partner_id:partnerId || null,action:'request:'+operation.slice(0,40)})
   if(audit.error) throw new Error('Audit unavailable')
   let outcome='saved'
   try {
     const value=field('name')
     if (platform && operation !== 'create' && !/^[0-9a-f-]{36}$/i.test(partnerId)) throw new Error()
     if(operation==='create' || operation==='update') {
-      const slug=field('slug').toLowerCase()
-      if(!value || !slug || tenantSlug(slug+'.intertex.nl','intertex.nl')!==slug) throw new Error()
-      const record={name:value,subdomain:slug,updated_at:new Date().toISOString()}
+      const slug=partnerSlug(field('slug'))
+      if(!value || value.length>120) throw new Error()
+      const contact=field('contact'), email=address(field('email')), info=field('info')
+      if(!contact || contact.length>120 || info.length>1000) throw new Error()
       if(operation==='create') {
-        const {data}=await db.from('partners').insert(record).select('id').single().throwOnError()
-        partnerId=data.id
+        const {data}=await db.rpc('platform_provision',{p_actor:actor,p_name:value,p_slug:slug,p_contact:contact,p_email:email,
+          p_info:info,p_brand:field('brand')||value,p_color:field('color'),p_store:field('store'),
+          p_admin:field('administrator'),p_admin_email:address(field('admin_email'))}).throwOnError()
+        partnerId=data
+        const {data:inv}=await db.from('partner_invites').select('id').eq('partner_id',partnerId).single().throwOnError()
+        await provisionAdmin(actor,partnerId,inv.id,false)
       } else {
-        await db.from('partners').update({...record,active:form.has('active')}).eq('id',partnerId).select('id').single().throwOnError()
+        const {data:p}=await db.from('partners').select('active,subdomain').eq('id',partnerId).single().throwOnError()
+        if(p.active && p.subdomain!==slug) throw new Error()
+        await db.from('partners').update({name:value,subdomain:slug,updated_at:new Date().toISOString()}).eq('id',partnerId).eq('active',p.active).select('id').single().throwOnError()
+        await db.from('partner_setup').update({contact_name:contact,contact_email:email,company_info:info}).eq('partner_id',partnerId).throwOnError()
+      }
+    } else if(operation==='domain'){
+      if(!form.has('checked')) throw new Error()
+      await db.from('partners').select('id').eq('id',partnerId).eq('subdomain',partnerSlug(field('slug'))).single().throwOnError()
+      await db.from('partner_setup').update({domain_checked_at:new Date().toISOString()}).eq('partner_id',partnerId).throwOnError()
+    } else if(operation==='activate'||operation==='deactivate'){
+      if(operation==='activate'){
+        await db.from('partner_memberships').select('user_id').eq('partner_id',partnerId).eq('role','admin').eq('active',true).limit(1).single().throwOnError()
+        await db.from('partner_setup').select('partner_id').eq('partner_id',partnerId).not('domain_checked_at','is',null).single().throwOnError()
+      }
+      await db.from('partners').update({active:operation==='activate',updated_at:new Date().toISOString()}).eq('id',partnerId).select('id').single().throwOnError()
+    } else if(operation==='invite'||operation==='retry'||operation==='resend'){
+      let id=field('invite')
+      if(operation==='invite'){
+        const {data}=await db.from('partner_invites').insert({partner_id:partnerId,email:address(field('email')),full_name:value}).select('id').single().throwOnError()
+        id=data.id
+      }
+      await provisionAdmin(actor,partnerId,id,operation==='resend')
+    } else if(operation==='cancel'){
+      await db.from('partner_invites').update({state:'revoked'}).eq('id',field('invite')).eq('partner_id',partnerId).is('user_id',null).select('id').single().throwOnError()
+    } else if(operation==='test'||operation==='sending'){
+      const {data:config}=await db.from('partner_email_settings').select('*').eq('partner_id',partnerId).single().throwOnError()
+      if(operation==='test'){
+        await db.from('partners').select('id').eq('id',partnerId).eq('active',true).single().throwOnError()
+        const {data:self}=await db.auth.admin.getUserById(actor)
+        approvedSender(config)
+        const result=await deliver(config,{to:address(self.user?.email||''),subject:'Intertex testbericht',text:'Test van de afzender.',html:'<p>Test van de afzender.</p>'},crypto.randomUUID(),1)
+        outcome=result.status==='mock'?'mock':'accepted'
+      } else {
+        if(form.has('active')) approvedSender(config)
+        await db.from('partner_email_settings').update({sending_enabled:form.has('active')}).eq('partner_id',partnerId).throwOnError()
       }
     } else if(operation==='store') {
-      if(!value) throw new Error()
+      if(!value || value.length>120) throw new Error()
       await db.from('stores').insert({partner_id:partnerId,name:value}).throwOnError()
     } else if(operation==='admin') {
       // An existing, unassigned Supabase identity only. Never transfer an employee.
       const id=field('user')
       const {data}=await db.auth.admin.getUserById(id)
-      if(!data.user?.email_confirmed_at || !value) throw new Error()
+      if(!data.user?.email_confirmed_at || !value || value.length>120) throw new Error()
       await db.from('profiles').insert({partner_id:partnerId,id,full_name:value,role:'admin'}).throwOnError()
     } else if(operation==='access') {
       await db.from('partner_memberships').update({active:form.has('active')}).eq('partner_id',partnerId)
@@ -79,7 +127,8 @@ export async function administer(form: FormData) {
       }).eq('partner_id',partnerId).select('partner_id').single().throwOnError()
     } else throw new Error()
   } catch { outcome='failed' }
-  await db.from('platform_audit').insert({actor,partner_id:partnerId || null,action:outcome+':'+operation.slice(0,40)}).throwOnError()
-  revalidatePath(path)
+  await db.from('platform_audit').insert({actor,metadata,partner_id:partnerId || null,action:outcome+':'+operation.slice(0,40)}).throwOnError()
+  revalidatePath(path,'layout')
+  if(platform && /^[0-9a-f-]{36}$/i.test(partnerId)) redirect('/platform/'+partnerId+'?result='+outcome)
   redirect(path+'?result='+outcome+(platform?'#'+encodeURIComponent(partnerId):''))
 }

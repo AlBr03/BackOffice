@@ -52,6 +52,11 @@ try {
     assert.equal((await query(slug,'/platform')).status,404)
   }
   assert.equal((await query('unknown','/login')).status,404)
+  const platform=await query('admin','/login')
+  assert.equal(platform.status,200)
+  assert.ok(platform.text.includes('Platformbeheer'))
+  assert.equal((await query('admin','/dashboard')).status,404)
+  assert.equal((await query('admin','/platform')).status,307)
   console.log('Both synthetic hosts served by one Next build. Anonymous API and invalid host checks passed.')
 } finally {
   app.kill()

@@ -1,4 +1,6 @@
 'use client'
+import { BackorderEditor, PartialReady } from '@/components/backorder-editor'
+import { backorderError, backorderFields, backorderSummary } from '@/lib/backorders'
 
 import { CopyArticleCodeButton } from '@/components/copy-article-code-button'
 import { PersonalisationEditor } from '@/components/personalisation-editor'
@@ -61,6 +63,7 @@ export function OrderForm({
   const [expectedArticleDeliveryDate, setExpectedArticleDeliveryDate] = useState('')
   const [articleDeliveryReminderDaysBefore, setArticleDeliveryReminderDaysBefore] = useState(defaults.reminderDays)
   const [printSupplier, setPrintSupplier] = useState(defaultSupplierName(business, defaults.printSupplier))
+  const [partialReady,setPartialReady] = useState(false)
   const [productLines, setProductLines] = useState([createEmptyProductLine()])
   const [printInstructions, setPrintInstructions] = useState('')
   const [hasPrint, setHasPrint] = useState(false)
@@ -117,7 +120,7 @@ export function OrderForm({
   function duplicateProductLine(index: number) {
     setProductLines((currentLines) =>
       currentLines.flatMap((line, lineIndex) =>
-        lineIndex === index ? [line, { ...line }] : [line]
+        lineIndex === index ? [line, { ...line, id: undefined, ...backorderFields({}) }] : [line]
       )
     )
   }
@@ -150,9 +153,10 @@ export function OrderForm({
     }
 
 
-    const printError = productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
+    const printError = backorderError(productLines) ?? productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
     if (printError) { setError(printError); submitLockRef.current = false; setIsSubmitting(false); return }
     const normalizedProductLines = normalizeProductLines(productLines)
+    const {open,available}=backorderSummary(normalizedProductLines)
     const productDescription = serializeProductLines(normalizedProductLines)
 
     if (!productDescription) {
@@ -185,6 +189,7 @@ export function OrderForm({
         product_description: productDescription,
         print_instructions: hasPrint ? printInstructions || null : null,
         quantity: getTotalQuantity(normalizedProductLines),
+        partial_ready: partialReady && open > 0 && available > 0,
         has_print: hasPrint,
         article_status: 'new',
         print_status: getInitialPrintStatus(hasPrint),
@@ -194,6 +199,7 @@ export function OrderForm({
         notes: notes.trim() || null,
       },
       p_items: normalizedProductLines.map((line) => ({
+          ...backorderFields(line),
           product: line.product,
           quantity: line.quantity,
           product_code: line.productCode || null,
@@ -405,9 +411,11 @@ export function OrderForm({
             <input type="date" value={line.supplierAvailableDate ?? ''} onChange={e => updateProductLine(index, 'supplierAvailableDate', e.target.value)} />
             <small>Optioneel per artikel. Dit is geen bevestigde leverdatum bij de winkel.</small>
           </label>
+          <BackorderEditor line={line} onChange={patch=>setProductLines(lines=>lines.map((item,i)=>i===index?{...item,...patch}:item))} />
           <PersonalisationEditor value={line.personalisation} size={line.size} quantity={line.quantity} onChange={value => updatePersonalisation(index, value)} />
           </div>
         ))}
+        <PartialReady lines={productLines} ready={partialReady} onChange={setPartialReady} />
         <div className="ui-product-total" aria-live="polite">
           <span>Totaal aantal artikelen</span>
           <strong>{productLines.reduce((sum, line) => sum + (Number.isFinite(line.quantity) && line.quantity > 0 ? line.quantity : 0), 0)} stuks</strong>

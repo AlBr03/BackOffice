@@ -13,7 +13,7 @@ async function expandCreated(id: string) {
   const tenant = await currentPartner()
   const db = await createAdminClient()
   const {data:order,error:readError} = await db.from('orders')
-    .select('*,stores(name),order_items(product,quantity,product_code,size)').eq('id',id).single()
+    .select('*,stores(name),order_items(backorder_quantity,product,quantity,product_code,size)').eq('id',id).single()
   if (readError) throw new Error('temporary')
   if (!order || order.partner_id !== tenant.id) throw new Error('permanent')
   const {data:settings,error:settingsError} = await db.from('partner_email_settings').select('*').single()
@@ -59,7 +59,7 @@ export async function processOne() {
     if (row.event_type === 'expand_created') await job.run(partner,()=>expandCreated(row.order_id))
     else {
       const {data:settings,error:configError} = await db.from('partner_email_settings').select('*').eq('partner_id',partner.id).single()
-      const {data:order,error:orderError} = await db.from('orders').select('id,customer_email').eq('partner_id',partner.id).eq('id',row.order_id).single()
+      const {data:order,error:orderError} = await db.from('orders').select('id,customer_email,order_items(backorder_quantity)').eq('partner_id',partner.id).eq('id',row.order_id).single()
       if (configError || orderError) throw new Error('temporary')
       if (!settings || !order) throw new Error('configuration')
       if (settings.provider !== 'resend' && (process.env.INTERTEX_LEGACY_PARTNER_ID!==partner.id || process.env.INTERTEX_LEGACY_VERIFIED!=='true')) throw new Error('identity')
@@ -71,7 +71,10 @@ export async function processOne() {
         if (!allowed) throw new Error('address')
       }
       if (row.attempts>1 && Date.now()-Date.parse(row.created_at)>23*3600000) throw new Error('ambiguous')
-      if (row.event_type==='partner_created' && (!settings.enabled || !settings.enabled_events.includes('partner_created') ||
+      const incomplete = ['ready','completed'].includes(row.event_type) &&
+        (!Array.isArray(order.order_items) || order.order_items.some((item: {backorder_quantity:number}) => item.backorder_quantity > 0))
+      if (settings.sending_enabled===false || incomplete) status='skipped'
+      else if (row.event_type==='partner_created' && (!settings.enabled || !settings.enabled_events.includes('partner_created') ||
         !addresses([settings.notification_email,...settings.additional_notification_emails]).includes(row.payload.to))) status='skipped'
       else {
         const result = await deliver(settings,row.payload,row.id,row.attempts)

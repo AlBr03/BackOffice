@@ -1,5 +1,6 @@
 'use client'
 
+import { completionWarning } from '@/lib/backorders'
 import { ConfiguredSelect } from '@/components/dropdown-provider'
 
 import { useState } from 'react'
@@ -8,12 +9,14 @@ import { getInitialPrintStatus } from '@/lib/order-status'
 
 export function StatusForm({
   orderId,
+  hasBackorders,
   currentArticleStatus,
   currentPrintStatus,
   hasPrint,
   role,
 }: {
   orderId: string
+  hasBackorders?: boolean
   currentArticleStatus: string | null
   currentPrintStatus: string | null
   hasPrint: boolean
@@ -32,6 +35,10 @@ export function StatusForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setMessage(null)
+    if (hasBackorders && articleStatus === 'completed') {
+      setMessage(completionWarning)
+      return
+    }
 
     const nextPrintStatus = hasPrint ? printStatus ?? getInitialPrintStatus(true) : null
 

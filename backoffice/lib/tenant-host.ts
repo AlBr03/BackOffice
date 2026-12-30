@@ -19,7 +19,7 @@ export function tenantSlug(host: string | null, root = process.env.NEXT_PUBLIC_I
   const value = host.toLowerCase()
   if (hostedDemo() && domain === 'intertex.nl') {
     if (value === testPartnerHost) return 'testpartner'
-    if (value !== 'demo.intertex.nl') return null
+    if (value !== 'demo.intertex.nl' && process.env.NEXT_PUBLIC_INTERTEX_STAGING_DOMAINS !== 'true') return null
   }
   if (domain === 'intertex-preview.invalid') {
     return ['demo', 'testpartner'].find(slug => previewHost(slug) === value) ?? null

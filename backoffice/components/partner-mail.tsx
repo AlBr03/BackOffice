@@ -29,6 +29,18 @@ export async function PartnerMail({id,platform=false}:{id:string;platform?:boole
       <label><input type="checkbox" required name="authorized"/> Toestemming voor deze afzender en het antwoordadres gecontroleerd</label>
       <button name="action" value="sender">Verifiëren en opslaan</button>
     </form>}
+    {platform && <>
+      <form action={administer}>
+        <input type="hidden" name="partner" value={id}/>
+        <label><input type="checkbox" name="active" defaultChecked={config.sending_enabled}/> Uitgaande ordermails toestaan</label>
+        <button name="action" value="sending">Verzending opslaan</button>
+      </form>
+      <form action={administer}>
+        <input type="hidden" name="partner" value={id}/>
+        <button name="action" value="test">Testbericht aan mijzelf</button>
+        <small>{process.env.INTERTEX_LIVE_MAIL==='true'?'Naar je eigen beheeradres':'Testmodus ? geen externe verzending'}</small>
+      </form>
+    </>}
     <details><summary>Laatste afleverpogingen</summary>
       {logs?.map(row=><p key={row.id}>{new Date(row.created_at).toLocaleString('nl-NL')} · {row.event_type} · {row.status} {row.detail}</p>)}
       {!logs?.length && <p>Nog geen meldingen.</p>}

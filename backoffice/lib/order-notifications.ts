@@ -7,6 +7,7 @@ import { getPublicOrderTrackingUrl } from '@/lib/public-url'
 import { suppressCustomerArrivalEmail } from '@/lib/status-email-policy'
 
 type OrderNotificationItem = {
+  backorder_quantity?: number
   product: string
   quantity: number
   product_code: string | null
@@ -404,6 +405,7 @@ export async function sendConversationEmail(to: string, order: OrderNotification
 
 export function shouldSendOrderReadyForPickupEmail(order: OrderNotificationOrder) {
   return (
+    !order.order_items?.some(item => (item.backorder_quantity ?? 0) > 0) &&
     order.article_status === 'at_location' &&
     (!order.has_print || order.print_status === 'completed')
   )

@@ -217,3 +217,28 @@ test('Resend transport checks the exact domain and submits one approved address 
     Object.assign(process.env,saved)
   }
 })
+
+test('mail worker rechecks pending backorders before releasing a pickup email',async()=>{
+  for(const quantity of [0,1]){
+    let status, deliveries=0
+    const db={
+      rpc(name,args){
+        if(name==='claim_mail')return {data:[{partner_id:'demo',event_type:'ready',payload:{to:'foo@example.test'},attempts:1}]}
+        status=args.p_status
+        return {data:true}
+      },
+      from(table){return {select(){return this},eq(){return this},single(){
+        return {data:{partners:{id:'demo'},partner_email_settings:{provider:'resend'},
+          orders:{customer_email:'foo@example.test',order_items:[{backorder_quantity:quantity}]}}[table]}
+      }}}
+    }
+    const {processOne}=load('lib/mail-worker.ts',{
+      'server-only':{},'./supabase/system':{systemClient:()=>db},'./supabase/admin':{},'./tenant':{},
+      './resend':{deliver(){deliveries++;return {status:'sent'}}},
+      './order-notifications':{},'./public-url':{},'./queue-message':{}
+    })
+    await processOne()
+    assert.equal(status,quantity?'skipped':'sent')
+    assert.equal(deliveries,quantity?0:1)
+  }
+})

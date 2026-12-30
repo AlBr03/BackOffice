@@ -1,5 +1,8 @@
 'use client'
 
+import { BackorderEditor, PartialReady } from '@/components/backorder-editor'
+import { backorderError, backorderFields, backorderSummary } from '@/lib/backorders'
+
 import { CopyArticleCodeButton } from '@/components/copy-article-code-button'
 import { PersonalisationEditor } from '@/components/personalisation-editor'
 import { personalisationError, type Personalisation } from '@/lib/personalisation'
@@ -48,6 +51,7 @@ type OrderData = {
   article_delivery_reminder_sent_at?: string | null
   print_supplier?: string | null
   customer_email: string | null
+  partial_ready?: boolean
   article_status: string | null
   print_status: string | null
   product_description: string
@@ -59,6 +63,10 @@ type OrderData = {
   notes: string | null
   store_id: string
   order_items?: {
+    id?: string
+    backorder_quantity?: number
+    backorder_date?: string | null
+    backorder_note?: string | null
     supplier_available_date?: string | null
     personalisation?: Personalisation | null
     product: string
@@ -106,9 +114,12 @@ export function OrderEditForm({
     order.article_delivery_reminder_days_before ?? 2
   )
   const [printSupplier, setPrintSupplier] = useState(order.print_supplier ?? '')
+  const [partialReady,setPartialReady] = useState(order.partial_ready ?? false)
   const [productLines, setProductLines] = useState<ProductLine[]>(
     sortProductLines(order.order_items?.length
       ? order.order_items.map((item) => ({
+          id: item.id,
+          ...backorderFields(item),
           product: item.product,
           quantity: item.quantity,
           productCode: item.product_code ?? '',
@@ -163,7 +174,7 @@ export function OrderEditForm({
   function duplicateProductLine(index: number) {
     setProductLines((currentLines) =>
       currentLines.flatMap((line, lineIndex) =>
-        lineIndex === index ? [line, { ...line }] : [line]
+        lineIndex === index ? [line, { ...line, id: undefined, ...backorderFields({}) }] : [line]
       )
     )
   }
@@ -191,9 +202,10 @@ export function OrderEditForm({
       return
     }
 
-    const printError = productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
+    const printError = backorderError(productLines) ?? productLines.map(line => personalisationError(line.personalisation, line.quantity)).find(Boolean)
     if (printError) { setError(printError); setIsSaving(false); return }
     const normalizedProductLines = normalizeProductLines(productLines)
+    const {open,available} = backorderSummary(normalizedProductLines)
     const productDescription = serializeProductLines(normalizedProductLines)
 
     if (!productDescription) {
@@ -212,6 +224,8 @@ export function OrderEditForm({
       (order.article_delivery_reminder_days_before ?? 2) === articleDeliveryReminderDaysBefore
 
     const orderChanges = {
+        previous_backorders: Object.fromEntries((order.order_items ?? []).filter(item=>item.backorder_quantity).map(item=>
+          [item.id,[item.backorder_quantity,item.backorder_date,item.backorder_note]])),
         store_id: selectedStoreId,
         club_name: clubName,
         accepted_by: acceptedBy || null,
@@ -234,6 +248,7 @@ export function OrderEditForm({
         product_description: productDescription,
         print_instructions: hasPrint ? printInstructions || null : null,
         quantity: getTotalQuantity(normalizedProductLines),
+        partial_ready: partialReady && open > 0 && available > 0,
         has_print: hasPrint,
         print_status: hasPrint ? order.print_status ?? getInitialPrintStatus(true) : null,
         status: deriveLegacyStatus(
@@ -248,7 +263,7 @@ export function OrderEditForm({
     const { error: insertItemsError } = await supabase.rpc('replace_order_items', {
       p_order_id: order.id,
       p_changes: orderChanges,
-      p_items: normalizedProductLines.map(line => ({ product: line.product, quantity: line.quantity, product_code: line.productCode || null, size: line.size || null, supplier_available_date: line.supplierAvailableDate || null, personalisation: line.personalisation ?? null })),
+      p_items: normalizedProductLines.map(line => ({ ...backorderFields(line), id: line.id, product: line.product, quantity: line.quantity, product_code: line.productCode || null, size: line.size || null, supplier_available_date: line.supplierAvailableDate || null, personalisation: line.personalisation ?? null })),
     })
     if (insertItemsError) { setError(insertItemsError.message); setIsSaving(false); return }
     const { error: activityError } = await supabase.from('order_activity_log').insert({ order_id: order.id, action_type: 'order_updated', description: 'Ordergegevens en personalisatie bijgewerkt', performed_by: user?.id ?? null })
@@ -456,9 +471,11 @@ export function OrderEditForm({
             <input type="date" value={line.supplierAvailableDate ?? ''} onChange={e => updateProductLine(index, 'supplierAvailableDate', e.target.value)} />
             <small>Optioneel per artikel. Dit is geen bevestigde leverdatum bij de winkel.</small>
           </label>
+          <BackorderEditor line={line} onChange={patch=>setProductLines(lines=>lines.map((item,i)=>i===index?{...item,...patch}:item))} />
           <PersonalisationEditor value={line.personalisation} size={line.size} quantity={line.quantity} onChange={value => updatePersonalisation(index, value)} />
           </div>
         ))}
+        <PartialReady lines={productLines} ready={partialReady} onChange={setPartialReady} />
         <div className="ui-product-total" aria-live="polite">
           <span>Totaal aantal artikelen</span>
           <strong>{productLines.reduce((sum, line) => sum + (Number.isFinite(line.quantity) && line.quantity > 0 ? line.quantity : 0), 0)} stuks</strong>

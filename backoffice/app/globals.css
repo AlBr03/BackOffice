@@ -842,3 +842,12 @@ td {
 .tenant-controls input:not([type=checkbox]),.tenant-controls select { width:100%; min-width:0; border:1px solid #879bb7; border-radius:.5rem; padding:.7rem; background:var(--surface); color:inherit }
 .tenant-controls button { border-radius:.5rem; padding:.75rem 1rem; background:#082d78; color:white; cursor:pointer }
 .tenant-controls summary { cursor:pointer; font-weight:600 }
+
+.platform-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:16px}
+.platform-table {width:100%;border-collapse:collapse;white-space:nowrap}
+.platform-table :is(th,td) {padding:16px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.platform-table small {display:block;color:var(--text-soft);margin-top:5px}
+.tenant-controls fieldset {border:1px solid var(--border);border-radius:16px;flex:1 1 270px;align-self:stretch;min-width:0;padding:16px}
+.tenant-controls fieldset label {margin:12px 0}
+.tenant-controls legend {font-weight:700;color:var(--heading-color)}
+.tenant-controls button:disabled {opacity:.55;cursor:not-allowed}
