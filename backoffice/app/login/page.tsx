@@ -1,10 +1,12 @@
 'use client'
 
+import { useBusinessSettings } from '@/components/business-provider'
 import Link from 'next/link'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
+  const {business} = useBusinessSettings()
   const supabase = createClient()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -48,15 +50,15 @@ export default function LoginPage() {
               fontSize: 12,
               fontWeight: 800,
               letterSpacing: 1.2,
-              color: '#E30613',
+              color: 'var(--link-color)',
               marginBottom: 8,
             }}
           >
-            Intertex
+            {business.company.name}
           </div>
           <h1 style={{ margin: 0, color: 'var(--heading-color)' }}>Inloggen</h1>
           <p style={{ margin: '8px 0 0 0', color: 'var(--text-soft)' }}>
-            Log in bij Intertex
+            Log in bij {business.company.name}
           </p>
         </div>
 

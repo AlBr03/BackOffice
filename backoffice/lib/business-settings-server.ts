@@ -14,7 +14,8 @@ export const loadBusinessSettings = cache(async () => {
       const scoped = await createAdminClient()
       const {data: row} = await scoped.from('business_settings').select('settings').single()
       // Public tracking and login never receive suppliers, notification rules or internal templates.
-      return {settings:mergeBusinessSettings({company:row?.settings?.company}),version:0,error}
+      const {name, brandColor, logo} = mergeBusinessSettings({company:row?.settings?.company}).company
+      return {settings:mergeBusinessSettings({company:{name,brandColor,logo}}),version:0,error}
     }
     return { settings: mergeBusinessSettings({}), version: 0, error }
   }

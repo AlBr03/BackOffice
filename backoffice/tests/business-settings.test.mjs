@@ -374,3 +374,13 @@ test('personal preference API rejects logged-out users and invalid choices', asy
   client.auth.getUser = async () => ({ data: { user: { id: 'user' } } })
   assert.equal((await PUT(new Request('http://localhost', { method: 'PUT', body: '{}' }))).status, 400)
 })
+
+test('partner logos accept only bounded inline PNG data',()=>{
+  const settings=defaults()
+  for(const logo of ['https://example.test/a','data:image/svg+xml,<svg/>','data:image/png;base64,iVBORw0KGgo'+'A'.repeat(65000)]){
+    settings.company.logo=logo
+    assert.throws(()=>rules.validateBusinessSettings(settings))
+  }
+  settings.company.logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+  assert.equal(rules.mergeBusinessSettings(settings).company.logo,settings.company.logo)
+})

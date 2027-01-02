@@ -24,6 +24,12 @@ begin
   perform set_config('request.headers',json_build_object('x-intertex-partner',slug)::text,true);
   lines:='[{"product":"Shirt","size":"XL","quantity":5,"backorder_quantity":5}]';
   o:=submit_order(jsonb_build_object('store_id',u,'club_name','Club','quantity',5,'product_description','Shirt','has_print',true),lines,gen_random_uuid());
+  if (select count(*) from orders where order_number='100000' and id=o)<>1 or
+     (select count(*) from orders where order_number='100000')<>1 then raise exception 'Number isolation failed'; end if;
+  begin
+   update orders set order_number='123456' where id=o;
+   raise exception 'Order renumbered';
+  exception when raise_exception then if sqlerrm <> 'Immutable order identity' then raise; end if; end;
   select id into strict i from order_items where order_id=o and partner_id=u and backorder_quantity=5;
   begin
    update orders set status='completed' where id=o;
@@ -49,5 +55,29 @@ begin
   end if;
   prev_item:=i;prev_order:=o;
  end loop;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from orders where order_number='100000')<>2 then raise exception 'Shared counter'; end if;
+ if has_table_privilege('authenticated','public.partner_numbers','SELECT') then raise exception 'Counter exposed'; end if;
+end$$;
+update partner_numbers set next_number=345678 where partner_id='10000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$
+declare u uuid:='10000000-0000-4000-8000-000000000001'; o uuid; submission uuid:=gen_random_uuid();
+begin
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform set_config('request.headers','{"x-intertex-partner":"demo"}',true);
+ for n in 1..2 loop
+  o:=submit_order(jsonb_build_object('store_id',u,'club_name','Club','quantity',1,'product_description','Shirt','has_print',false),
+    '[{"product":"Shirt","size":"XL","quantity":1}]',submission);
+  if not exists(select from orders where id=o and order_number='345678') then raise exception 'Start or retry failed'; end if;
+ end loop;
+end$$;
+reset role;
+do $$begin
+ if (select next_number from partner_numbers where partner_id='10000000-0000-4000-8000-000000000002')<>100001
+ or (select next_number from partner_numbers where partner_id='10000000-0000-4000-8000-000000000001')<>345679
+ then raise exception 'Counter drift'; end if;
 end$$;
 rollback;

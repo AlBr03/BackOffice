@@ -851,3 +851,28 @@ td {
 .tenant-controls fieldset label {margin:12px 0}
 .tenant-controls legend {font-weight:700;color:var(--heading-color)}
 .tenant-controls button:disabled {opacity:.55;cursor:not-allowed}
+
+body[data-partner-theme] {
+  --partner-ink: color-mix(in srgb, var(--partner-color) 45%, black);
+  --header-background: linear-gradient(120deg, var(--partner-ink), color-mix(in srgb, var(--partner-color) 44%, black));
+  --button-background: var(--partner-ink);
+  --button-background-hover: color-mix(in srgb, var(--partner-color) 34%, black);
+  --focus-ring: color-mix(in srgb, var(--partner-color) 24%, transparent);
+  --link-color: var(--partner-ink);
+  --heading-color: var(--partner-ink);
+  --intersport-blue: var(--partner-ink);
+  --intersport-dark-blue: var(--partner-ink);
+}
+body[data-partner-theme].mode-dark {
+  --link-color: color-mix(in srgb, var(--partner-color) 35%, white);
+  --heading-color: var(--link-color);
+}
+.partner-logo {
+  display:inline-block;
+  vertical-align:middle;
+  width:clamp(40px, 9vw, 100px);
+  height:1.2em;
+  margin-right:.45em;
+  background: white center / contain no-repeat;
+  border-radius:5px;
+}

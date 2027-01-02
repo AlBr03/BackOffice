@@ -48,7 +48,7 @@ export default async function RootLayout({
   if(await requestSlug()==='admin') return <html lang="nl" className={geistSans.variable}>
     <body className={uiTheme+' app-shell '+(cookieStore.get('ui-mode')?.value==='dark'?'mode-dark':'mode-light')}>
       <header className="app-header"><div className="app-header__inner">
-        <Link className="app-brand" href="/platform">Intertex ? Platformbeheer</Link>
+        <Link className="app-brand" href="/platform">Intertex &middot; Platformbeheer</Link>
         {user && <LogoutButton/>}
       </div></header>
       <main className="app-main">{children}</main>
@@ -67,7 +67,7 @@ export default async function RootLayout({
       lang="nl"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className={`${uiTheme} ${uiMode} app-shell min-h-full`} style={{ margin: 0 }}>
+      <body className={`${uiTheme} ${uiMode} app-shell min-h-full`} style={{ margin: 0, "--partner-color": business.company.brandColor } as React.CSSProperties} data-partner-theme="true">
         <BusinessProvider business={business} personal={personal}>
         <header className="app-header">
           <div className="app-header__inner">

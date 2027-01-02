@@ -17,7 +17,7 @@ export type Recipient = typeof RECIPIENTS[number]
 export type OrderDefaults = { supplier: string; printSupplier: string; responsibility: 'order_manager' | 'store_manager' | 'not_needed' | 'ordered_by_seller'; reminderDays: number }
 export type ContactDetails = { name: string; email: string; phone: string; address: string; openingHours: string; signature: string }
 export type BusinessSettings = {
-  company: ContactDetails & { brandColor: string }
+  company: ContactDetails & { brandColor: string; logo?: string }
   stores: Record<string, ContactDetails & { defaults: OrderDefaults | null }>
   suppliers: { id: string; name: string; kind: 'article' | 'print' | 'both'; email: string; phone: string; active: boolean }[]
   defaults: OrderDefaults
@@ -90,7 +90,12 @@ export function validateBusinessSettings(input: unknown): BusinessSettings {
   const company = record(row.company)
   const brandColor = text(company.brandColor, 7)
   if (!/^#[0-9a-f]{6}$/i.test(brandColor)) throw new Error('Kies een geldige merkkleur.')
-  const result: BusinessSettings = { ...base, company: { ...contact(company), brandColor }, defaults: defaults(row.defaults) }
+  const logo = company.logo
+  if (logo !== undefined && (typeof logo !== 'string' || logo.length > 65000 ||
+      !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(logo))) {
+    throw new Error('Gebruik een klein PNG-logo.')
+  }
+  const result: BusinessSettings = { ...base, company: { ...contact(company), brandColor, ...(logo ? {logo} : {}) }, defaults: defaults(row.defaults) }
   if (!Array.isArray(row.suppliers) || row.suppliers.length > 200) throw new Error('Maximaal 200 leveranciers toegestaan.')
   const ids = new Set<string>(), names = new Set<string>()
   result.suppliers = row.suppliers.map((value) => {

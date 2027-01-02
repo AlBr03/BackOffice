@@ -9,13 +9,14 @@ export function AppBrand() {
   const { business } = useBusinessSettings()
   const isPublicTrackingPage = pathname?.startsWith('/bestelstatus/')
 
+  const brand = <>{business.company.logo && <span aria-hidden="true" className="partner-logo" style={{backgroundImage:'url('+business.company.logo+')'}}/>}{business.company.name}</>
   if (isPublicTrackingPage) {
-    return <span className="app-brand">{business.company.name}</span>
+    return <span className="app-brand">{brand}</span>
   }
 
   return (
     <Link href="/dashboard" className="app-brand">
-      {business.company.name}
+      {brand}
     </Link>
   )
 }

@@ -14,7 +14,7 @@ const api=createServer((req,res)=>{
   const tenant=url.searchParams.get('partner_id')?.slice(3)
   let result=null
   if(table==='partners' && slugs.includes(slug)) result={id:slug,name:slug,subdomain:slug}
-  if(slugs.includes(tenant) && table==='business_settings') result={settings:{company:{name:'Synthetic '+tenant}}}
+  if(slugs.includes(tenant) && table==='business_settings') result={settings:{company:{name:'Synthetic '+tenant,brandColor:tenant==='demo'?'#018751':'#892301',signature:'PRIVATE_SIGNATURE'}}}
   if(slugs.includes(tenant) && table==='dropdown_settings') result={options:{},version:1}
   if(!result && req.headers.accept?.includes('object')) { res.statusCode=406; result={code:'PGRST116',message:'No rows'} }
   res.setHeader('content-type','application/json')
@@ -45,6 +45,8 @@ try {
   for(const slug of slugs){
     const login=await query(slug,'/login')
     assert.equal(login.status,200)
+    assert.ok(login.text.includes(slug==='demo'?'#018751':'#892301'))
+    assert.ok(!login.text.includes('PRIVATE_SIGNATURE'))
     assert.ok(login.text.includes('Synthetic '+slug),'tenant branding missing for '+slug)
     assert.ok(!login.text.includes('Synthetic '+slugs.find(other=>other!==slug)))
     assert.equal((await query(slug,'/api/accounts')).status,401)

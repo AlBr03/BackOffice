@@ -40,6 +40,22 @@ export function BusinessSettingsEditor({ initialSettings, initialVersion, stores
       .catch((cause) => { if (!controller.signal.aborted) setError(cause.message ?? 'Voorbeeld kon niet worden gemaakt.') })
     return () => controller.abort()
   }, [preview, settings, mailEvent])
+  async function uploadLogo(file: File) {
+    setError(null)
+    try {
+      if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 2000000) throw new Error()
+      const image = await createImageBitmap(file)
+      const scale = Math.min(1, 320/image.width, 120/image.height)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(image.width*scale))
+      canvas.height = Math.max(1, Math.round(image.height*scale))
+      canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+      image.close()
+      const logo = canvas.toDataURL('image/png')
+      if (logo.length > 65000) throw new Error()
+      change(draft => { draft.company.logo = logo })
+    } catch { setError('Kies een kleiner, eenvoudig logo in PNG, JPEG of WebP van maximaal 2 MB.') }
+  }
   function change(update: (draft: BusinessSettings) => void) { setPreview(false); setMessage(null); setSettings((current) => { const draft = structuredClone(current); update(draft); return draft }) }
   function restore(value: unknown) {
     const draft = mergeBusinessSettings(value)
@@ -67,7 +83,16 @@ export function BusinessSettingsEditor({ initialSettings, initialVersion, stores
         <legend className="ui-label">Bedrijfsinstellingen</legend>
         <details className="ui-card" open><summary className="ui-section-title">Bedrijf en winkels</summary><div style={{ display: 'grid', gap: 18, marginTop: 18 }}>
           <ContactEditor value={settings.company} onChange={(key, value) => change((draft) => { draft.company[key] = value })} />
-          <Field label="Merkkleur voor klantmails"><input type="color" value={settings.company.brandColor} onChange={(event) => change((draft) => { draft.company.brandColor = event.target.value })} /></Field>
+          <Field label="Bedrijfslogo"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
+            const file=event.target.files?.[0]
+            if(file) void uploadLogo(file)
+            event.target.value=''
+          }}/></Field>
+          {settings.company.logo && <div>
+            <span role="img" aria-label="Voorbeeld logo" style={{display:'block',width:160,height:60,background:'white url('+settings.company.logo+') center / contain no-repeat'}}/>
+            <button type="button" onClick={()=>change(draft=>{delete draft.company.logo})}>Logo verwijderen</button>
+          </div>}
+          <Field label="Merkkleur voor applicatie en klantmails"><input type="color" value={settings.company.brandColor} onChange={(event) => change((draft) => { draft.company.brandColor = event.target.value })} /></Field>
           {stores.map((store) => <details key={store.id} className="ui-card-soft"><summary>{store.name}</summary><div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
             {!settings.stores[store.id] ? <button type="button" className="ui-subtle-button" onClick={() => change((draft) => { draft.stores[store.id] = { name: store.name, email: '', phone: '', address: '', openingHours: '', signature: '', defaults: null } })}>Winkeldetails instellen</button> : <>
               <ContactEditor value={settings.stores[store.id]} onChange={(key, value) => change((draft) => { draft.stores[store.id][key] = value })} />

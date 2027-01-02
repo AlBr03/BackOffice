@@ -19,7 +19,7 @@ export async function administer(form: FormData) {
   const slug=await requestSlug()
   if(!slug || (await headers()).get('origin')!==tenantOrigin(slug)) throw new Error('Geen toegang')
   const platform = slug === 'admin'
-  if(!['create','update','store','admin','access','recipients','sender','invite','retry','resend','cancel','activate','deactivate','domain','test','sending'].includes(operation)) throw new Error('Ongeldige actie')
+  if(!['numbering','create','update','store','admin','access','recipients','sender','invite','retry','resend','cancel','activate','deactivate','domain','test','sending'].includes(operation)) throw new Error('Ongeldige actie')
   let partnerId = field('partner')
   let actor
   if (platform) actor = await platformActor()
@@ -42,7 +42,13 @@ export async function administer(form: FormData) {
   try {
     const value=field('name')
     if (platform && operation !== 'create' && !/^[0-9a-f-]{36}$/i.test(partnerId)) throw new Error()
-    if(operation==='create' || operation==='update') {
+    if(operation==='numbering'){
+      const next=Number(field('next_number'))
+      const previous=Number(field('previous_number'))
+      if(!Number.isInteger(next)||next<100000||next>999999||next<=previous) throw new Error()
+      await db.from('partner_numbers').update({next_number:next}).eq('partner_id',partnerId)
+        .eq('next_number',previous).select('partner_id').single().throwOnError()
+    } else if(operation==='create' || operation==='update') {
       const slug=partnerSlug(field('slug'))
       if(!value || value.length>120) throw new Error()
       const contact=field('contact'), email=address(field('email')), info=field('info')

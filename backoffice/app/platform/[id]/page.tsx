@@ -6,7 +6,7 @@ import {tenantOrigin} from '@/lib/tenant-host'
 import {PartnerMail} from '@/components/partner-mail'
 import {administer} from '../actions'
 
-const labels:Record<string,string>={create:'Aanmaak',update:'Organisatie en domein',activate:'Activering',deactivate:'Deactivering',admin:'Beheerder koppelen',access:'Toegang',invite:'Uitnodiging voorbereiden',retry:'Account opnieuw koppelen',resend:'Uitnodiging versturen',sender:'Afzender',recipients:'Ontvangers',test:'Testmail',domain:'Domeincontrole',store:'Winkel',sending:'Verzending',cancel:'Annulering'}
+const labels:Record<string,string>={numbering:'Ordernummering',create:'Aanmaak',update:'Organisatie en domein',activate:'Activering',deactivate:'Deactivering',admin:'Beheerder koppelen',access:'Toegang',invite:'Uitnodiging voorbereiden',retry:'Account opnieuw koppelen',resend:'Uitnodiging versturen',sender:'Afzender',recipients:'Ontvangers',test:'Testmail',domain:'Domeincontrole',store:'Winkel',sending:'Verzending',cancel:'Annulering'}
 export default async function Detail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{result?:string}>}) {
   const {rows,db}=await overview()
   const {id}=await params
@@ -24,6 +24,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
     const {data}=await db.auth.admin.getUserById(m.user_id)
     return {...m,email:data.user?.email,confirmed:!!data.user?.email_confirmed_at}
   }))
+  const {data:counter}=await db.from('partner_numbers').select('next_number').eq('partner_id',id).single().throwOnError()
   const hidden=<input type="hidden" name="partner" value={id}/>
   return <div className="tenant-controls">
     <Link href="/platform">← Alle partners</Link>
@@ -54,6 +55,13 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
         <button name="action" value="domain">Controle vastleggen</button>
       </form>
       Laatste handmatige controle: {dateNL(p.domain_checked_at)}
+      <h3>Ordernummering</h3>
+      {counter.next_number>999999 ? <p>Nummerreeks uitgeput</p> : <form action={administer}>{hidden}
+        <input type="hidden" name="previous_number" value={counter.next_number}/>
+        <label>Volgend ordernummer<input key={counter.next_number} name="next_number" type="number" min={counter.next_number} max={999999} required defaultValue={counter.next_number}/></label>
+        <p>Je kunt het nummer alleen verhogen. Bestaande orders behouden hun nummer.</p>
+        <button name="action" value="numbering" disabled={counter.next_number===999999}>Nummer verhogen</button>
+      </form>}
       <h3>Winkels</h3>{stores.map(store=>store.name).join(' · ') || 'Geen winkels'}
       <form action={administer}>{hidden}<label>Winkelnaam<input required name="name"/></label><button name="action" value="store">Winkel toevoegen</button></form>
     </section>
